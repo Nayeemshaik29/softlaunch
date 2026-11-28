@@ -39,7 +39,7 @@ softlaunch:
     bucket: softlaunch-photos
     region: us-east-1                        # must match the storage server (RustFS default); production: your AWS region, e.g. ap-south-1 (Mumbai)
     endpoint: http://localhost:9000          # RustFS locally; on AWS leave empty (SDK uses the real S3 endpoint)
-    public-endpoint: http://localhost:9000   # goes into signed links: must work from the phone/browser
+    public-endpoint: ${PHOTOS_PUBLIC_ENDPOINT:http://localhost:9000}   # goes into signed links: must work from the phone/browser
     access-key: ${S3_ACCESS_KEY:}            # from .env; empty on AWS = use the server's IAM role
     secret-key: ${S3_SECRET_KEY:}
     create-bucket: true                      # local only
