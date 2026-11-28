@@ -57,8 +57,8 @@ public class CallRules {
         }
         if (callDays(matchId) < DAYS_FOR_VIDEO) return "video_locked";
         if (freeVideoToday(matchId)) return null;
-        if (paidOrFree(me, matchId) == Access.NONE) return "pass_needed";
-        if (paidOrFree(other, matchId) == Access.NONE) return "their_pass_needed";
+        if (access(me, matchId) == Access.NONE) return "pass_needed";          // pass, free tier or the free 24 h window
+        if (access(other, matchId) == Access.NONE) return "their_pass_needed";
         return null;
     }
 

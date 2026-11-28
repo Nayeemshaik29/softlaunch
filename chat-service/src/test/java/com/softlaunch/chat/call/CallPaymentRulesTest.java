@@ -75,4 +75,15 @@ class CallPaymentRulesTest {
         now = now.plus(Duration.ofDays(1));                                // day 5: back to passes
         assertThat(rules.problem(arjun, priya, match, true)).isEqualTo("pass_needed");
     }
+
+    @Test
+    void videoFollowsTheSameFreeWindowAsAudio() {
+        // video unlocked and today's free video already used, but still inside the 24 h free window
+        for (String d : new String[]{"2026-11-24", "2026-11-25", "2026-11-26"}) sets.computeIfAbsent("call:days:" + match, k -> new HashSet<>()).add(d);
+        kv.put("call:freevideo:" + match, "2026-11-27");
+        kv.put("call:first:" + match, Long.toString(now.minus(Duration.ofHours(10)).toEpochMilli()));
+        assertThat(rules.problem(arjun, priya, match, true)).isNull();      // the app shows the countdown: video must work too
+        now = now.plus(Duration.ofHours(15));                               // window over
+        assertThat(rules.problem(arjun, priya, match, true)).isEqualTo("pass_needed");
+    }
 }

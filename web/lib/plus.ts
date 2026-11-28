@@ -1,6 +1,7 @@
 "use client";
 
 import { api } from "./api";
+import { isNative } from "./native";
 import type { Checkout, PlusStatus } from "./types";
 
 export const rupees = (paise: number) => `₹${(paise / 100).toLocaleString("en-IN", { maximumFractionDigits: 0 })}`;
@@ -37,6 +38,21 @@ export async function startCheckout(planId: string, accent: string): Promise<{ m
       name: "SoftLaunch",
       description: order.planName,
       theme: { color: accent },
+      // UPI first, as app buttons: on a phone, tapping GPay / PhonePe / Paytm / CRED / Amazon Pay / BHIM opens that
+      // app to enter the UPI PIN (the QR stays for desktop). Cards, net banking, wallets follow.
+      config: {
+        display: {
+          blocks: {
+            upi_apps: {
+              name: "Pay with any UPI app",
+              instruments: [{ method: "upi", flows: ["intent", "qr"], apps: ["google_pay", "phonepe", "paytm", "cred", "amazon_pay", "bhim"] }],
+            },
+          },
+          sequence: ["block.upi_apps"],
+          preferences: { show_default_blocks: true },
+        },
+      },
+      webview_intent: isNative(), // inside the Android app's WebView: let Razorpay hand off to the UPI app
       handler: (r: RazorpayResponse) => {
         api<PlusStatus>("/api/users/me/billing/confirm", {
           method: "POST",
