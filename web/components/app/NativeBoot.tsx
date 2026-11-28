@@ -2,7 +2,7 @@
 
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect } from "react";
-import { isNative } from "@/lib/native";
+import { isNative, protectScreen } from "@/lib/native";
 
 /**
  * Phone apps only (no-op on the website). Runs on EVERY page, signed in or not:
@@ -22,6 +22,8 @@ export function NativeBoot() {
 
   useEffect(() => {
     if (!isNative()) return;
+    // screenshot blocking belongs to chats only: lift it anywhere else (a reload can skip the chat page's cleanup)
+    if (!path.startsWith("/chat")) void protectScreen(false);
     if (path === "/") router.replace("/login");
     else if (document.querySelector("[data-landing]")) router.replace(location.pathname + location.search);
   }, [path, router]);

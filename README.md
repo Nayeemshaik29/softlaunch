@@ -1,5 +1,7 @@
 # SoftLaunch 💘
 
+<p align="center"><img src="docs/banner.svg" width="100%" alt="SoftLaunch banner: dating that doesn't waste your evening"/></p>
+
 > A dating platform built as a **cloud-native microservice system** with Java 25, Spring Boot 4, Spring Cloud, Kafka, PostgreSQL and Redis.
 
 [![CI](https://github.com/Nayeemshaik29/softlaunch/actions/workflows/ci.yml/badge.svg)](https://github.com/Nayeemshaik29/softlaunch/actions/workflows/ci.yml)
@@ -10,13 +12,82 @@
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-17-336791?logo=postgresql)
 ![Redis](https://img.shields.io/badge/Redis-7-DC382D?logo=redis)
 ![Docker](https://img.shields.io/badge/Docker-Compose-2496ED?logo=docker)
-![Status](https://img.shields.io/badge/status-active%20development-yellow)
+![Status](https://img.shields.io/badge/status-active%20development-F28C28)
 
 SoftLaunch is a learning-driven, production-style backend for a modern dating app: sign up, build a rich profile, swipe, match, and get notified. Every service owns its own data. Services find each other through a registry, and they talk synchronously (REST + OpenFeign) when they need an answer now and asynchronously (Kafka events) when they don't.
+
+
+## ✨ Showcase
+
+<p align="center">
+  <img src="https://img.shields.io/badge/Night-%230B0B0C-0B0B0C?style=for-the-badge" alt="Night #0B0B0C"/>
+  <img src="https://img.shields.io/badge/Ember-%23171513-171513?style=for-the-badge" alt="Ember #171513"/>
+  <img src="https://img.shields.io/badge/Sunset_Orange-%23F28C28-F28C28?style=for-the-badge&labelColor=0B0B0C" alt="Sunset orange #F28C28"/>
+  <img src="https://img.shields.io/badge/Peach_Cream-%23F3D9C6-F3D9C6?style=for-the-badge&labelColor=0B0B0C" alt="Peach cream #F3D9C6"/>
+  <img src="https://img.shields.io/badge/Dusk-%23B9A595-B9A595?style=for-the-badge&labelColor=0B0B0C" alt="Dusk #B9A595"/>
+</p>
+<p align="center"><sub>The app's own colour palette: a warm, after-dark look with one loud orange.</sub></p>
+
+<table>
+  <tr>
+    <td align="center"><img src="docs/screenshots/app/discover.jpg" width="200" alt="Discover deck"/><br/><b>🔥 Discover</b><br/><sub>Ranked nearby deck, shared interests, King of the Hill</sub></td>
+    <td align="center"><img src="docs/screenshots/app/profile.jpg" width="200" alt="Full profile"/><br/><b>👤 Full profile</b><br/><sub>Tap a card: prompts, intent, lifestyle</sub></td>
+    <td align="center"><img src="docs/screenshots/app/matches.jpg" width="200" alt="Matches"/><br/><b>💞 Matches</b><br/><sub>Mutual likes, new-match strip</sub></td>
+    <td align="center"><img src="docs/screenshots/app/chat.jpg" width="200" alt="Chat"/><br/><b>💬 Chat</b><br/><sub>Real-time, stickers, gifts, 24 h fade</sub></td>
+  </tr>
+  <tr>
+    <td align="center"><img src="docs/screenshots/app/ringing.jpg" width="200" alt="Incoming call"/><br/><b>📞 Calls</b><br/><sub>Audio + video over WebRTC, both must say yes</sub></td>
+    <td align="center"><img src="docs/screenshots/app/video.jpg" width="200" alt="Video call"/><br/><b>🎥 Video</b><br/><sub>Unlocked after 3 call days, never recorded</sub></td>
+    <td align="center"><img src="docs/screenshots/app/day4.jpg" width="200" alt="Day 4 free video"/><br/><b>🎁 Day 4</b><br/><sub>"Video's on us" moment</sub></td>
+    <td align="center"><img src="docs/screenshots/app/desires.jpg" width="200" alt="Desires"/><br/><b>🌶️ Desires</b><br/><sub>Only shared ones ever show</sub></td>
+  </tr>
+  <tr>
+    <td align="center"><img src="docs/screenshots/app/plus.jpg" width="200" alt="Plus"/><br/><b>⭐ Plus</b><br/><sub>From ₹49, free for verified women</sub></td>
+    <td align="center"><img src="docs/screenshots/app/hearts.jpg" width="200" alt="Hearts"/><br/><b>❤️ Hearts</b><br/><sub>Crowns, notes, gifts, call passes</sub></td>
+    <td align="center"><img src="docs/screenshots/app/filters.jpg" width="200" alt="Filters"/><br/><b>🎚️ Filters</b><br/><sub>Who, age and distance</sub></td>
+    <td align="center"><img src="docs/screenshots/app/activity.jpg" width="200" alt="Activity"/><br/><b>🔔 Activity</b><br/><sub>Kafka-driven notifications</sub></td>
+  </tr>
+</table>
+
+### 🧡 What I built
+
+| | Feature | How it works |
+|---|---|---|
+| 🔐 | **Sign up & sessions** | Email or Google, BCrypt, short JWT + rotating refresh token (HttpOnly cookie on web, secure storage in the apps) |
+| ✅ | **Verified people, 18+** | DigiLocker KYC; verified women and non-binary members get Plus free |
+| 📍 | **Discover near you** | Redis GEO feed ranked by distance, shared interests and intent; "King of the Hill" crowns go first |
+| 💌 | **Like with a note** | 5 ❤ note sent with a like; they can only reply by liking back |
+| 💬 | **Chat that fades** | WebSocket/STOMP, 24 h disappearing messages, flirty stickers and animated gifts, screenshot blocking on Android |
+| 📞 | **Audio & video calls** | WebRTC with perfect negotiation, STOMP signalling, coturn relay; first 24 h free, then a ₹50 / 10 ❤ day pass; video unlocks after 3 call days |
+| 💳 | **Payments** | Razorpay (UPI apps, cards, net banking, wallets), server-side signature check, hardened webhook; Plus passes + Hearts wallet |
+| 🛡️ | **Safety & privacy** | Report/block, Private Mode, veiled photos, discreet icon, account deletion |
+| 🤖 | **AI helper** | Openers, profile tips and scam detection (local Ollama + pgvector) |
+| 📱 | **Web + Android + iOS** | One Next.js 16 codebase, shipped to phones with Capacitor 8 (back button, haptics, secure storage) |
+
+### 🛠️ Built with
+
+<p>
+  <img src="https://img.shields.io/badge/Java_25-F28C28?style=for-the-badge&logo=openjdk&logoColor=0B0B0C"/>
+  <img src="https://img.shields.io/badge/Spring_Boot_4-F28C28?style=for-the-badge&logo=springboot&logoColor=0B0B0C"/>
+  <img src="https://img.shields.io/badge/Spring_Cloud-F28C28?style=for-the-badge&logo=spring&logoColor=0B0B0C"/>
+  <img src="https://img.shields.io/badge/Kafka-F3D9C6?style=for-the-badge&logo=apachekafka&logoColor=0B0B0C"/>
+  <img src="https://img.shields.io/badge/PostgreSQL-F3D9C6?style=for-the-badge&logo=postgresql&logoColor=0B0B0C"/>
+  <img src="https://img.shields.io/badge/Redis-F3D9C6?style=for-the-badge&logo=redis&logoColor=0B0B0C"/>
+  <img src="https://img.shields.io/badge/MongoDB-F3D9C6?style=for-the-badge&logo=mongodb&logoColor=0B0B0C"/>
+  <img src="https://img.shields.io/badge/Next.js_16-171513?style=for-the-badge&logo=nextdotjs&logoColor=F28C28"/>
+  <img src="https://img.shields.io/badge/React-171513?style=for-the-badge&logo=react&logoColor=F28C28"/>
+  <img src="https://img.shields.io/badge/Tailwind-171513?style=for-the-badge&logo=tailwindcss&logoColor=F28C28"/>
+  <img src="https://img.shields.io/badge/Capacitor_8-171513?style=for-the-badge&logo=capacitor&logoColor=F28C28"/>
+  <img src="https://img.shields.io/badge/WebRTC-171513?style=for-the-badge&logo=webrtc&logoColor=F28C28"/>
+  <img src="https://img.shields.io/badge/Razorpay-171513?style=for-the-badge&logo=razorpay&logoColor=F28C28"/>
+  <img src="https://img.shields.io/badge/Docker-171513?style=for-the-badge&logo=docker&logoColor=F28C28"/>
+  <img src="https://img.shields.io/badge/Grafana_+_Loki-171513?style=for-the-badge&logo=grafana&logoColor=F28C28"/>
+</p>
 
 ---
 
 ## Table of Contents
+- [Showcase](#-showcase)
 - [Architecture](#architecture)
 - [Tech Stack](#tech-stack)
 - [Project Status](#project-status)
@@ -100,14 +171,14 @@ flowchart LR
 | 4 | Match Service: swipes, mutual-like matching, unmatch, Redis daily quota, Feign + circuit breaker | ✅ Done |
 | 5 | Kafka events: `match.created`, Notification Service, idempotency, retries + DLT, event validation | ✅ Done |
 | 5 | `match.removed`: clear stale notifications on unmatch | 🚧 In progress |
-| 3+ | Redis rate limiting at the gateway | 📋 Planned |
-| 6 | Discovery Service: Redis GEO nearby feed, ranking, gRPC to Match | 📋 Planned |
-| 7 | Chat Service: WebSocket/STOMP, MongoDB, 24h disappearing messages | 📋 Planned |
-| 8 | Verification (KYC / DigiLocker mock, 18+) and Safety (report, block, screenshots) | 📋 Planned |
-| 9 | Observability: Zipkin, Prometheus + Grafana, centralised logging | 📋 Planned |
-| 10 | AI Assistant: openers, tips, scam detection (Ollama + pgvector) | 📋 Planned |
-| 11 | Media and cloud: S3 (LocalStack), Dockerfiles, one-command startup | 📋 Planned |
-| 12 | Flutter client | 📋 Planned |
+| 3+ | Redis rate limiting at the gateway | ✅ Done |
+| 6 | Discovery Service: Redis GEO nearby feed, ranking, crowns | ✅ Done |
+| 7 | Chat Service: WebSocket/STOMP, MongoDB, 24h disappearing messages, stickers, WebRTC calls | ✅ Done |
+| 8 | Verification (KYC / DigiLocker, 18+) and Safety (report, block, screenshots) | ✅ Done |
+| 9 | Observability: Prometheus + Grafana, Loki centralised logging | ✅ Done |
+| 10 | AI Assistant: openers, tips, scam detection (Ollama + pgvector) | ✅ Done |
+| 11 | Media and cloud: S3-compatible storage, Dockerfiles, one-command startup | ✅ Done |
+| 12 | Clients: Next.js web + Android/iOS apps (Capacitor), Razorpay payments | ✅ Done |
 
 ---
 
