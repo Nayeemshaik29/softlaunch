@@ -32,20 +32,26 @@ export async function api<T>(path: string, options: Options = {}, retried = fals
   const session = auth ? getSession() : null;
   if (session) headers.Authorization = `Bearer ${session.token}`;
 
-  let res: Response;
-  try {
-    res = await fetch(`${API_URL}${path}`, {
-      method,
-      headers,
-      body: body === undefined ? undefined : JSON.stringify(body),
-      // never wait forever: 12s, then the UI rolls back (the gateway itself gives up after 10s)
-      signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(12_000)]) : AbortSignal.timeout(12_000),
-      credentials,
-    });
-  } catch (e) {
-    if ((e as Error).name === "AbortError") throw e;
-    if ((e as Error).name === "TimeoutError") throw new ApiError(0, { detail: "SoftLaunch is taking too long. Try again." });
-    throw new ApiError(0, { detail: "Can't reach SoftLaunch. Check your connection." });
+  let res!: Response;
+  // 503 = the gateway had no running copy of that service (a restart or deploy): the request never reached it,
+  // so it's safe to try again. Up to 3 tries over ~6 s before showing an error.
+  for (let attempt = 0; ; attempt++) {
+    try {
+      res = await fetch(`${API_URL}${path}`, {
+        method,
+        headers,
+        body: body === undefined ? undefined : JSON.stringify(body),
+        // never wait forever: 12s, then the UI rolls back (the gateway itself gives up after 10s)
+        signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(12_000)]) : AbortSignal.timeout(12_000),
+        credentials,
+      });
+    } catch (e) {
+      if ((e as Error).name === "AbortError") throw e;
+      if ((e as Error).name === "TimeoutError") throw new ApiError(0, { detail: "SoftLaunch is taking too long. Try again." });
+      throw new ApiError(0, { detail: "Can't reach SoftLaunch. Check your connection." });
+    }
+    if (res.status !== 503 || attempt >= 2) break;
+    await new Promise((r) => setTimeout(r, 2000 * (attempt + 1)));
   }
 
   if (res.status === 401 && auth && session) {
@@ -63,6 +69,7 @@ export async function api<T>(path: string, options: Options = {}, retried = fals
     } catch {
       /* empty body (e.g. gateway 401/429) */
     }
+    if (res.status === 503 && !problem.detail) problem.detail = "SoftLaunch is updating right now. Try again in a minute.";
     throw new ApiError(res.status, problem);
   }
   if (res.status === 204) return undefined as T;

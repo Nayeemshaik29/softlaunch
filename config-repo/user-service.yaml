@@ -35,6 +35,8 @@ spring:
       auto-offset-reset: earliest
 
 softlaunch:
+  admin:
+    totp-secret: ${ADMIN_TOTP_SECRET:}       # authenticator-app secret for /admin (scripts/admin-otp-setup.sh); empty = dashboard locked
   photos:
     bucket: softlaunch-photos
     region: us-east-1                        # must match the storage server (RustFS default); production: your AWS region, e.g. ap-south-1 (Mumbai)

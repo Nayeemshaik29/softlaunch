@@ -40,8 +40,16 @@ public class LocationService {
         redis.opsForGeo().remove(GEO_KEY, userId.toString());
     }
 
+    /**
+     * Anti-trilateration: the exact GPS point is never stored. It is snapped to a ~1.1 km grid (2 decimals), so
+     * someone faking their location from several spots can't work out where a person lives from the distances.
+     */
+    static double snap(double degrees) {
+        return Math.round(degrees * 100) / 100.0;
+    }
+
     public void updateLocation(UUID me, LocationRequest request) {
-        redis.opsForGeo().add(GEO_KEY, new Point(request.longitude(), request.latitude()), me.toString());
+        redis.opsForGeo().add(GEO_KEY, new Point(snap(request.longitude()), snap(request.latitude())), me.toString());
         feedCache.evict(me);
     }
     public List<NearbyUserResponse> nearby(UUID me, int radiusKm) {

@@ -410,3 +410,9 @@ softlaunch/
 **Shaik Nayeem Basha** · building in public, one service at a time.
 
 ⭐ If you find this project useful or interesting, consider giving it a star!
+
+---
+
+## Copyright
+
+© 2026 **Shaik Nayeem Basha**. All rights reserved. SoftLaunch (code, design, name and logo) is proprietary: see [LICENSE](LICENSE). Visible for portfolio and review only; no copying, reuse or redistribution without written permission.

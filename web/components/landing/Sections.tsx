@@ -118,7 +118,7 @@ export function Footer() {
   return (
     <footer className="border-t border-line">
       <div className="mx-auto flex max-w-[1120px] flex-col gap-4 px-4 py-8 text-sm text-muted sm:flex-row sm:items-center sm:justify-between sm:px-6">
-        <p>© {new Date().getFullYear()} SoftLaunch · 18+ only</p>
+        <p>© {new Date().getFullYear()} SoftLaunch by Shaik Nayeem Basha. All rights reserved. · 18+ only</p>
         <nav aria-label="Legal" className="flex gap-6">
           <a className="inline-flex min-h-12 items-center hover:text-text" href={`${API_URL_PUBLIC}/privacy`}>Privacy</a>
           <a className="inline-flex min-h-12 items-center hover:text-text" href={`${API_URL_PUBLIC}/delete-account`}>Delete account</a>

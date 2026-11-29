@@ -8,7 +8,7 @@ LOGS="${TMPDIR:-/tmp}/softlaunch-share"; mkdir -p "$LOGS"
 JAVA_HOME="${JAVA_HOME:-$HOME/Library/Java/JavaVirtualMachines/corretto-22.0.2/Contents/Home}"; export JAVA_HOME
 
 echo "1/6 backend"
-docker compose --profile all up -d >/dev/null
+docker compose --profile all up -d >/dev/null 2>&1
 
 echo "2/6 proxy + tunnels"
 pkill -f share-proxy.mjs || true; pkill -f "cloudflared tunnel --no-autoupdate" || true; sleep 1
@@ -17,11 +17,12 @@ nohup cloudflared tunnel --no-autoupdate --url http://127.0.0.1:8899 > "$LOGS/ap
 nohup cloudflared tunnel --no-autoupdate --url http://localhost:9000 > "$LOGS/media.log" 2>&1 &
 url() { for _ in $(seq 1 60); do u=$(grep -o "https://[a-z0-9-]*\.trycloudflare\.com" "$1" | head -1 || true); [ -n "$u" ] && { echo "$u"; return; }; sleep 1; done; echo "tunnel didn't start, see $1" >&2; exit 1; }
 APP=$(url "$LOGS/app.log"); MEDIA=$(url "$LOGS/media.log")
+(caffeinate -dimsu -w "$(pgrep -f "url http://127.0.0.1:8899" | head -1)" >/dev/null 2>&1 &)   # no sleep while sharing
 
 echo "3/6 point the backend at the links"
 sed -i '' -E "s#,https://[a-z0-9-]+\.trycloudflare\.com##g; s#^(WEB_ORIGINS=.*)#\1,$APP#" .env
 grep -q '^PHOTOS_PUBLIC_ENDPOINT=' .env && sed -i '' "s#^PHOTOS_PUBLIC_ENDPOINT=.*#PHOTOS_PUBLIC_ENDPOINT=$MEDIA#" .env || echo "PHOTOS_PUBLIC_ENDPOINT=$MEDIA" >> .env
-docker compose --profile all up -d --no-deps --force-recreate api-gateway user-service >/dev/null
+docker compose --profile all up -d --no-deps --force-recreate api-gateway user-service >/dev/null 2>&1
 
 cd web
 echo "4/6 Android app (first: it rebuilds .next, the website build must come after)"

@@ -90,11 +90,28 @@ export default function AdminPage() {
   const [feed, setFeed] = useState<Feed[]>([]);
   const [audit, setAudit] = useState<Audit[] | null>(null);
   const [status, setStatus] = useState("");
+  const [needsCode, setNeedsCode] = useState(false);
+  const [code, setCode] = useState("");
+  const [codeError, setCodeError] = useState("");
+
+  async function sendCode(e: React.FormEvent) {
+    e.preventDefault();
+    setCodeError("");
+    try {
+      await api("/api/admin/otp", { method: "POST", body: { code } });
+      setNeedsCode(false);
+      setAllowed(true);
+    } catch (err) {
+      setCodeError((err as ApiError).message);
+      setCode("");
+    }
+  }
 
   useEffect(() => {
     if (session === null) router.replace("/login");
     if (!session) return;
     api("/api/admin/me").then(() => setAllowed(true)).catch((e: ApiError) => {
+      if (e.status === 403 && /admin_otp_required/.test(e.message)) return setNeedsCode(true);   // admin, but no code yet
       setAllowed(false);
       if (e.status !== 404) setStatus(e.message);
     });
@@ -144,6 +161,24 @@ export default function AdminPage() {
     }
   };
 
+  if (needsCode) {
+    return (
+      <main id="main" className="grid min-h-dvh place-items-center px-4">
+        <form onSubmit={(e) => void sendCode(e)} className="w-full max-w-sm rounded-lg border-2 border-text bg-surface p-6 text-center">
+          <p className="text-xs font-bold tracking-[0.14em] text-accent uppercase">Admin · second step</p>
+          <h1 className="mt-1 font-display text-4xl">Enter your code</h1>
+          <p className="mt-2 text-sm text-muted">The 6-digit code from your authenticator app (SoftLaunch admin). It opens the dashboard for 30 minutes.</p>
+          <label htmlFor="otp" className="sr-only">6-digit code</label>
+          <input id="otp" value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, "").slice(0, 6))} inputMode="numeric"
+            autoComplete="one-time-code" autoFocus placeholder="123456"
+            className="mt-4 w-full rounded-md border-2 border-text bg-bg p-3 text-center font-display text-4xl tracking-[0.3em] outline-none focus-visible:border-accent" />
+          {codeError && <p role="alert" className="mt-2 text-sm text-danger">{codeError}</p>}
+          <button type="submit" disabled={code.length !== 6}
+            className="mt-4 min-h-12 w-full rounded-md border-2 border-bg bg-accent font-bold tracking-[0.08em] text-on-accent uppercase disabled:opacity-50">Unlock dashboard</button>
+        </form>
+      </main>
+    );
+  }
   if (allowed === null) return <div className="min-h-dvh" aria-busy="true" />;
   if (!allowed) {
     return (
