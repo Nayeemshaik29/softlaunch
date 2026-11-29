@@ -1,0 +1,38 @@
+# Auto-deploy: when CI passes on main, the server pulls and rebuilds what changed (deploy/update.sh).
+# One-time setup (GitHub → Settings → Secrets and variables → Actions):
+#   DEPLOY_HOST     server's public IP          DEPLOY_USER  ubuntu
+#   DEPLOY_SSH_KEY  a private key whose public half is in the server's ~/.ssh/authorized_keys (make a new one just for this)
+# Until those secrets exist this workflow skips itself.
+name: Deploy
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+jobs:
+  deploy:
+    if: ${{ github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      HOST: ${{ secrets.DEPLOY_HOST }}
+    steps:
+      - name: Skip when the server isn't set up yet
+        if: ${{ env.HOST == '' }}
+        run: echo "No DEPLOY_HOST secret yet, nothing to deploy." 
+      - name: Update the server
+        if: ${{ env.HOST != '' }}
+        env:
+          KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          USER_: ${{ secrets.DEPLOY_USER }}
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$KEY" > ~/.ssh/deploy && chmod 600 ~/.ssh/deploy
+          ssh-keyscan -H "$HOST" >> ~/.ssh/known_hosts 2>/dev/null
+          ssh -i ~/.ssh/deploy "${USER_:-ubuntu}@$HOST" '~/softlaunch/deploy/update.sh'

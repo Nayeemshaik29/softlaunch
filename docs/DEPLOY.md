@@ -6,6 +6,39 @@ Measured on the full stack (11 services + infrastructure): **about 6.5 GB of RAM
 
 ---
 
+## ⭐ Free deploy (₹0/month): Oracle Cloud + Cloudflare
+
+Everything runs on one **Oracle Cloud Always Free** server (4 ARM cores, 24 GB RAM, free for life). **Cloudflare Tunnel**
+connects it to your domain with HTTPS, so no web or database port is open to the internet.
+
+**You (accounts are yours):**
+1. **Domain** (≈₹100–800/year, e.g. `softlaunch.in`) → add it to a free **Cloudflare** account (change the domain's nameservers to Cloudflare's).
+2. **Oracle Cloud** → sign up (home region **India South, Hyderabad**) → *Create instance*: Ubuntu 24.04, shape **VM.Standard.A1.Flex, 4 OCPU, 24 GB**
+   ("Always Free eligible"), add your SSH public key. If it says *out of capacity*, try again later or another availability domain.
+3. Oracle → the instance's subnet → *Security list* → add ingress: **TCP+UDP 3478** and **UDP 49160–49200** (calls). Keep **22** (SSH). Nothing else.
+4. Cloudflare → **Zero Trust → Networks → Tunnels → Create tunnel** (Cloudflared) → name `softlaunch` → copy the **token**. Public hostnames, in this order:
+   | Hostname | Path | Service |
+   |---|---|---|
+   | `softlaunch.in` | `^/(api\|ws)/` | `http://localhost:8080` |
+   | `softlaunch.in` | *(empty)* | `http://localhost:3030` |
+   | `media.softlaunch.in` | *(empty)* | `http://localhost:9000` |
+
+**Then one command on the server** (SSH in as `ubuntu`):
+```bash
+curl -fsSL https://raw.githubusercontent.com/Nayeemshaik29/softlaunch/main/deploy/server-setup.sh -o setup.sh && bash setup.sh
+```
+It installs Docker + Java, writes a production `.env` with **fresh random secrets**, asks for your domain + tunnel token, builds
+and starts everything (first build 15–30 min). Then: `scripts/admin-otp-setup.sh`, `scripts/make-admin.sh you@…`, and
+real email in `.env` (Brevo/Resend free SMTP).
+
+**Updates later:** `~/softlaunch/deploy/update.sh` pulls from GitHub and rebuilds **only what changed**. Or fully automatic:
+add `DEPLOY_HOST`, `DEPLOY_USER`, `DEPLOY_SSH_KEY` secrets on GitHub and every push to `main` that passes CI deploys itself
+(`.github/workflows/deploy.yml`).
+
+**Phone app:** build the Play Store release against `https://softlaunch.in` once; it never needs the link changed again.
+
+---
+
 ## Option A: one server with Docker Compose (recommended start)
 
 The same `docker-compose.yml` you use locally, on one Linux server.

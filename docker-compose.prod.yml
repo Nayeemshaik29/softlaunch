@@ -1,0 +1,111 @@
+# Production overrides (free Oracle server). Use with:  deploy/update.sh   (or)
+#   docker compose -f docker-compose.yml -f docker-compose.prod.yml --profile all --profile calls up -d
+# - Nothing is published to the internet: Cloudflare Tunnel (cloudflared) reaches the gateway, website and photos
+#   from inside the server, so the firewall only needs SSH. Database/Kafka/Grafana ports are removed.
+# - Every container restarts on crash or reboot.
+# - mailpit (fake inbox) is replaced by a real SMTP provider in .env (MAIL_HOST/MAIL_USERNAME/MAIL_PASSWORD).
+services:
+  loki:
+    restart: unless-stopped
+    ports: !reset []
+  redis:
+    restart: unless-stopped
+    ports: !reset []
+  registry-service:
+    restart: unless-stopped
+    ports: !reset []
+  config-server:
+    restart: unless-stopped
+    ports: !reset []
+  kafka:
+    restart: unless-stopped
+    ports: !reset []
+  notification-db:
+    restart: unless-stopped
+    ports: !reset []
+  notification-service:
+    restart: unless-stopped
+    ports: !reset []
+  user-db:
+    restart: unless-stopped
+    ports: !reset []
+  verification-db:
+    restart: unless-stopped
+    ports: !reset []
+  verification-service:
+    restart: unless-stopped
+    ports: !reset []
+  zipkin:
+    restart: unless-stopped
+    ports: !reset []
+  alert-webhook:
+    restart: unless-stopped
+    ports: !reset []
+  chat-db:
+    restart: unless-stopped
+    ports: !reset []
+  chat-service:
+    restart: unless-stopped
+    ports: !reset []
+  match-db:
+    restart: unless-stopped
+    ports: !reset []
+  discovery-service:
+    restart: unless-stopped
+    ports: !reset []
+  prometheus:
+    restart: unless-stopped
+    ports: !reset []
+  grafana:
+    restart: unless-stopped
+    ports: !reset []
+  kafka-exporter:
+    restart: unless-stopped
+    ports: !reset []
+  match-service:
+    restart: unless-stopped
+    ports: !reset []
+  ai-db:
+    restart: unless-stopped
+    ports: !reset []
+  ai-service:
+    restart: unless-stopped
+    ports: !reset []
+  safety-service:
+    restart: unless-stopped
+    ports: !reset []
+  user-service:
+    restart: unless-stopped
+    ports: !reset []
+  api-gateway:
+    restart: unless-stopped
+    ports: !override ["127.0.0.1:8080:8080"]   # only cloudflared on this machine reaches it
+  rustfs:
+    restart: unless-stopped
+    ports: !override ["127.0.0.1:9000:9000"]   # photos, through the media tunnel
+  coturn:
+    restart: unless-stopped                    # call relay: needs UDP 3478 + relay ports open in the cloud firewall
+  mailpit:
+    profiles: [dev-only]                       # not started in production
+  web:
+    build:
+      context: ./web
+      dockerfile: Dockerfile
+      args:
+        NEXT_PUBLIC_API_URL: https://${PUBLIC_HOST:?set PUBLIC_HOST in .env}
+        NEXT_PUBLIC_MEDIA_ORIGIN: https://${MEDIA_HOST:?set MEDIA_HOST in .env}
+        NEXT_PUBLIC_GOOGLE_CLIENT_ID: ${GOOGLE_WEB_CLIENT_ID:-}
+    image: softlaunch/web:prod
+    container_name: softlaunch-web
+    restart: unless-stopped
+    profiles: [all]
+    ports: ["127.0.0.1:3030:3030"]
+  cloudflared:
+    image: cloudflare/cloudflared:2026.11.2
+    container_name: softlaunch-cloudflared
+    restart: unless-stopped
+    profiles: [all]
+    command: tunnel --no-autoupdate run
+    environment:
+      TUNNEL_TOKEN: ${CLOUDFLARE_TUNNEL_TOKEN:?set CLOUDFLARE_TUNNEL_TOKEN in .env}
+    network_mode: host                         # reaches 127.0.0.1:3030 / :8080 / :9000
