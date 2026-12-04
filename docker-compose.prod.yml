@@ -2,7 +2,7 @@
 #   docker compose -f docker-compose.yml -f docker-compose.prod.yml --profile all --profile calls up -d
 # - Nothing is published to the internet: Cloudflare Tunnel (cloudflared) reaches the gateway, website and photos
 #   from inside the server, so the firewall only needs SSH. Database/Kafka/Grafana ports are removed.
-# - Every container restarts on crash or reboot.
+# - Every container restarts on crash or reboot. Java services get 1 GB each (512 MB runs at ~95% after a short test).
 # - mailpit (fake inbox) is replaced by a real SMTP provider in .env (MAIL_HOST/MAIL_USERNAME/MAIL_PASSWORD).
 services:
   loki:
@@ -13,9 +13,11 @@ services:
     ports: !reset []
   registry-service:
     restart: unless-stopped
+    mem_limit: 1g
     ports: !reset []
   config-server:
     restart: unless-stopped
+    mem_limit: 1g
     ports: !reset []
   kafka:
     restart: unless-stopped
@@ -25,6 +27,7 @@ services:
     ports: !reset []
   notification-service:
     restart: unless-stopped
+    mem_limit: 1g
     ports: !reset []
   user-db:
     restart: unless-stopped
@@ -34,6 +37,10 @@ services:
     ports: !reset []
   verification-service:
     restart: unless-stopped
+    mem_limit: 1g
+    environment:
+      SPRING_PROFILES_ACTIVE: docker,prod      # the real DigiLocker adapter; the mock (anyone can pass) never runs live
+      SOFTLAUNCH_PRODUCTION: "true"
     ports: !reset []
   zipkin:
     restart: unless-stopped
@@ -46,12 +53,14 @@ services:
     ports: !reset []
   chat-service:
     restart: unless-stopped
+    mem_limit: 1g
     ports: !reset []
   match-db:
     restart: unless-stopped
     ports: !reset []
   discovery-service:
     restart: unless-stopped
+    mem_limit: 1g
     ports: !reset []
   prometheus:
     restart: unless-stopped
@@ -64,27 +73,58 @@ services:
     ports: !reset []
   match-service:
     restart: unless-stopped
+    mem_limit: 1g
     ports: !reset []
   ai-db:
     restart: unless-stopped
     ports: !reset []
   ai-service:
     restart: unless-stopped
+    mem_limit: 1g
     ports: !reset []
   safety-service:
     restart: unless-stopped
+    mem_limit: 1g
     ports: !reset []
   user-service:
     restart: unless-stopped
+    mem_limit: 1g
+    environment:
+      SOFTLAUNCH_PRODUCTION: "true"            # refuses to start with the mock payment provider
     ports: !reset []
   api-gateway:
     restart: unless-stopped
+    mem_limit: 1g
     ports: !override ["127.0.0.1:8080:8080"]   # only cloudflared on this machine reaches it
   rustfs:
     restart: unless-stopped
     ports: !override ["127.0.0.1:9000:9000"]   # photos, through the media tunnel
   coturn:
     restart: unless-stopped                    # call relay: needs UDP 3478 + relay ports open in the cloud firewall
+    command:
+      - -n
+      - --listening-port=3478
+      - --use-auth-secret
+      - --static-auth-secret=${TURN_SECRET:?set TURN_SECRET in .env}
+      - --realm=${PUBLIC_HOST}
+      - --min-port=49160
+      - --max-port=49200
+      - --external-ip=${TURN_EXTERNAL_IP:?set TURN_EXTERNAL_IP (the server public IP) in .env}
+      - --fingerprint
+      - --no-cli
+      - --no-tls
+      - --no-dtls
+      - --no-multicast-peers
+      - --user-quota=12
+      - --total-quota=200
+      # never relay into our own network (databases, Redis, Kafka) or the cloud metadata address
+      - --denied-peer-ip=0.0.0.0-0.255.255.255
+      - --denied-peer-ip=10.0.0.0-10.255.255.255
+      - --denied-peer-ip=100.64.0.0-100.127.255.255
+      - --denied-peer-ip=127.0.0.0-127.255.255.255
+      - --denied-peer-ip=169.254.0.0-169.254.255.255
+      - --denied-peer-ip=172.16.0.0-172.31.255.255
+      - --denied-peer-ip=192.168.0.0-192.168.255.255
   mailpit:
     profiles: [dev-only]                       # not started in production
   web:

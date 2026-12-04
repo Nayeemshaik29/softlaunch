@@ -109,7 +109,7 @@ export default function NotificationsPage() {
 
   return (
     <>
-      <div className="flex items-center justify-between gap-4">
+      <div className="flex flex-wrap items-center justify-between gap-x-4">
         <h1 className="font-display text-2xl">Activity</h1>
         {list?.some((n) => !n.read) && <Button variant="ghost" onClick={() => void markAll()}>Mark all read</Button>}
       </div>

@@ -12,16 +12,16 @@ Everything runs on one **Oracle Cloud Always Free** server (4 ARM cores, 24 GB R
 connects it to your domain with HTTPS, so no web or database port is open to the internet.
 
 **You (accounts are yours):**
-1. **Domain** (≈₹100–800/year, e.g. `softlaunch.in`) → add it to a free **Cloudflare** account (change the domain's nameservers to Cloudflare's).
+1. **Domain** (≈₹100–800/year, e.g. `softlaunchapp.in`) → add it to a free **Cloudflare** account (change the domain's nameservers to Cloudflare's).
 2. **Oracle Cloud** → sign up (home region **India South, Hyderabad**) → *Create instance*: Ubuntu 24.04, shape **VM.Standard.A1.Flex, 4 OCPU, 24 GB**
    ("Always Free eligible"), add your SSH public key. If it says *out of capacity*, try again later or another availability domain.
 3. Oracle → the instance's subnet → *Security list* → add ingress: **TCP+UDP 3478** and **UDP 49160–49200** (calls). Keep **22** (SSH). Nothing else.
 4. Cloudflare → **Zero Trust → Networks → Tunnels → Create tunnel** (Cloudflared) → name `softlaunch` → copy the **token**. Public hostnames, in this order:
    | Hostname | Path | Service |
    |---|---|---|
-   | `softlaunch.in` | `^/(api\|ws)/` | `http://localhost:8080` |
-   | `softlaunch.in` | *(empty)* | `http://localhost:3030` |
-   | `media.softlaunch.in` | *(empty)* | `http://localhost:9000` |
+   | `softlaunchapp.in` | `^/(api\|ws\|privacy\|delete-account\|pages)(/\|$)` | `http://localhost:8080` |
+   | `softlaunchapp.in` | *(empty)* | `http://localhost:3030` |
+   | `media.softlaunchapp.in` | *(empty)* | `http://localhost:9000` |
 
 **Then one command on the server** (SSH in as `ubuntu`):
 ```bash
@@ -35,7 +35,7 @@ real email in `.env` (Brevo/Resend free SMTP).
 add `DEPLOY_HOST`, `DEPLOY_USER`, `DEPLOY_SSH_KEY` secrets on GitHub and every push to `main` that passes CI deploys itself
 (`.github/workflows/deploy.yml`).
 
-**Phone app:** build the Play Store release against `https://softlaunch.in` once; it never needs the link changed again.
+**Phone app:** build the Play Store release against `https://softlaunchapp.in` once; it never needs the link changed again.
 
 ---
 

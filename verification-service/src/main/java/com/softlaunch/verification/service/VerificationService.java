@@ -53,6 +53,9 @@ public class VerificationService {
     }
 
     public StartResponse start(UUID userId) {
+        if (!kycProvider.available()) {
+            throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "ID verification isn't open yet.");
+        }
         if (repository.existsByUserIdAndStatus(userId, VerificationStatus.VERIFIED)) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "You are already verified");
         }

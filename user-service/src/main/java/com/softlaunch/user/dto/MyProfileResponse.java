@@ -45,7 +45,10 @@ public record MyProfileResponse(
         Instant updatedAt,
         int percent,
         boolean privateMode,
-        boolean veiledPhotos) {
+        boolean veiledPhotos,
+        com.softlaunch.user.model.Sexuality sexuality,
+        boolean couple,
+        com.softlaunch.user.model.DiscoverFilters filters) {
     public static MyProfileResponse from(Profile p, PhotoLinks photoLinks) {
         User user = p.getUser();
         return new MyProfileResponse(
@@ -81,7 +84,10 @@ public record MyProfileResponse(
                 p.getUpdatedAt(),
                 ProfileCompletion.percent(p),
                 p.isPrivateMode(),
-                p.isVeiledPhotos()
+                p.isVeiledPhotos(),
+                p.getSexuality(),
+                p.isCouple(),
+                p.getFilters()
         );
     }
 

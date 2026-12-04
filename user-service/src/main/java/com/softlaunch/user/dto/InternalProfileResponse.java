@@ -30,7 +30,14 @@ public record InternalProfileResponse(
         // for discovery's "mutual desires" only; never sent to other users as-is
         Set<String> desiresInto,
         Set<String> desiresOpenTo,
-        Set<String> desiresNotInto) {
+        Set<String> desiresNotInto,
+        // what other people's filters look at
+        Integer heightCm,
+        Set<String> languages,
+        String sexuality,
+        boolean couple,
+        java.time.Instant joinedAt,
+        com.softlaunch.user.model.DiscoverFilters filters) {
 
     /** Free-text answers ("My ideal Sunday: ..."): the richest signal for the AI's "similar vibe" matching. */
     public record PromptAnswer(String question, String answer) {
@@ -51,7 +58,7 @@ public record InternalProfileResponse(
                 p.getAgeMax(),
                 p.getLookingFor().stream().map(Enum::name).collect(Collectors.toSet()),
                 p.getInterests().stream().map(Enum::name).collect(Collectors.toSet()),
-                // feeds never contain matched people, so a veiled profile is always shown blurred here
+                // always blurred here; discovery asks /profiles/photos for the few who liked the viewer
                 p.isVeiledPhotos() ? photoLinks.veiledOf(p.getPhotoKeys()) : photoLinks.of(p.getPhotoKeys()),
                 List.copyOf(p.getHangoutPlaces()),
                 p.getPrompts().stream().map(q -> new PromptAnswer(q.getQuestion(), q.getAnswer())).toList(),
@@ -59,6 +66,12 @@ public record InternalProfileResponse(
                 p.isVeiledPhotos(),
                 p.desiresAt(com.softlaunch.user.model.DesireLevel.INTO),
                 p.desiresAt(com.softlaunch.user.model.DesireLevel.OPEN_TO),
-                p.desiresAt(com.softlaunch.user.model.DesireLevel.NOT_INTO));
+                p.desiresAt(com.softlaunch.user.model.DesireLevel.NOT_INTO),
+                p.getHeightCm(),
+                Set.copyOf(p.getLanguages()),
+                p.getSexuality() == null ? null : p.getSexuality().name(),
+                p.isCouple(),
+                user.getCreatedAt(),
+                p.getFilters());
     }
 }

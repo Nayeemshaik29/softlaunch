@@ -80,7 +80,27 @@ export default function PlusPage() {
     Promise.all([api<Plan[]>("/api/users/billing/plans"), api<PlusStatus>("/api/users/me/billing"), myProfile(true)])
       .then(([p, s, m]) => { setPlans(p.filter((x) => x.kind === "plus")); setStatus(s); setMe(m); })
       .catch(() => setMessage("Couldn't load plans. Try again in a moment."));
-  useEffect(() => { void load(); }, []);
+  useEffect(() => {
+    void load();
+    // back from DigiLocker (?status=…): say how it went; the badge arrives a few seconds later
+    const result = new URLSearchParams(window.location.search).get("status");
+    const timers: number[] = [];
+    if (result) {
+      window.history.replaceState(null, "", window.location.pathname);
+      if (result === "VERIFIED") {
+        timers.push(window.setTimeout(() => setMessage("You're verified. Welcome to Plus."), 0));
+        timers.push(window.setTimeout(() => void load(), 3000), window.setTimeout(() => void load(), 8000));
+      } else {
+        void api<{ failureReason?: string }>("/api/verification/me")
+          .then((v) => setMessage(v.failureReason ?? "Verification didn't go through. You can try again."))
+          .catch(() => setMessage("Verification didn't go through. You can try again."));
+      }
+    }
+    // phone apps: DigiLocker opens in the browser, so check again when the person comes back
+    const back = () => { if (document.visibilityState === "visible") void load(); };
+    document.addEventListener("visibilitychange", back);
+    return () => { timers.forEach(window.clearTimeout); document.removeEventListener("visibilitychange", back); };
+  }, []);
 
   const eligible = !!me?.gender && FREE_GENDERS.includes(me.gender);
   const plan = plans?.find((p) => p.id === chosen);

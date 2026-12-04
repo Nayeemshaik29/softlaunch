@@ -27,9 +27,11 @@ public class ProfileService {
     private final ApplicationEventPublisher eventPublisher;
     private final PhotoLinks photoLinks;
     private final com.softlaunch.user.privacy.MatchChecker matchChecker;
-
+    private final com.softlaunch.user.privacy.PrivacyService privacy;
     public ProfileService(ProfileRepository profileRepository, UserRepository userRepository, ApplicationEventPublisher eventPublisher,
-                          PhotoLinks photoLinks, com.softlaunch.user.privacy.MatchChecker matchChecker) {
+                          PhotoLinks photoLinks, com.softlaunch.user.privacy.MatchChecker matchChecker,
+                          com.softlaunch.user.privacy.PrivacyService privacy) {
+        this.privacy = privacy;
         this.matchChecker = matchChecker;
         this.photoLinks = photoLinks;
         this.profileRepository = profileRepository;
@@ -52,9 +54,28 @@ public class ProfileService {
         profile.setAgeMax(request.ageMax());
         profile.setMaxDistanceKm(request.maxDistanceKm());
         replace(profile.getInterestedIn(), request.interestedIn());
+        if (request.filters() != null) profile.setFilters(request.filters());
         profile.touch();
         eventPublisher.publishEvent(com.softlaunch.user.event.ProfileUpdatedEvent.of(userId));
         return MyProfileResponse.from(profile, photoLinks);
+    }
+
+    /** "My details" screen: looking for, height, languages, orientation, couple. */
+    @Transactional
+    public MyProfileResponse updateDetails(UUID userId, com.softlaunch.user.dto.ProfileDetailsRequest request) {
+        Profile profile = profileRepository.findById(userId).orElseThrow(() -> new ProfileNotFoundException(userId));
+        replace(profile.getLookingFor(), request.lookingFor());
+        replace(profile.getLanguages(), request.languages());
+        profile.setHeightCm(request.heightCm());
+        profile.setSexuality(request.sexuality());
+        profile.setCouple(request.couple());
+        profile.touch();
+        eventPublisher.publishEvent(ProfileUpdatedEvent.of(userId));
+        return MyProfileResponse.from(profile, photoLinks);
+    }
+
+    private static boolean isWoman(Profile p) {
+        return p.getGender() == com.softlaunch.user.model.Gender.WOMAN || p.getGender() == com.softlaunch.user.model.Gender.FEMALE;
     }
 
     @Transactional
@@ -66,10 +87,12 @@ public class ProfileService {
                     return new Profile(user);
                 });
 
+        boolean wasWoman = isWoman(profile);
         apply(profile, request);
         profile.touch();
-
-        MyProfileResponse response = MyProfileResponse.from(profileRepository.save(profile), photoLinks);
+        profile = profileRepository.save(profile);
+        if (isWoman(profile) && !wasWoman) privacy.veilByDefault(profile);   // only the first time, so her own choice later sticks
+        MyProfileResponse response = MyProfileResponse.from(profile, photoLinks);
         eventPublisher.publishEvent(ProfileUpdatedEvent.of(userId));   // sent AFTER_COMMIT -> discovery evicts feed caches
         return response;
     }
@@ -110,11 +133,11 @@ public class ProfileService {
             target.addAll(source);
         }
     }
-    /** Veiled photos stay blurred unless the viewer is the owner or a match (checked with match-service, fails closed). */
+    /** Veiled photos stay blurred unless the viewer is the owner, a match, or someone the owner liked (checked with match-service, fails closed). */
     @Transactional(readOnly = true)
     public PublicProfileResponse getPublicProfile(UUID userId, UUID viewerId) {
         Profile p = profileRepository.findById(userId).orElseThrow(() -> new ProfileNotFoundException(userId));
-        boolean veil = p.isVeiledPhotos() && !userId.equals(viewerId) && (viewerId == null || !matchChecker.matched(viewerId, userId));
+        boolean veil = p.isVeiledPhotos() && !userId.equals(viewerId) && (viewerId == null || !matchChecker.maySeeRealPhotos(viewerId, userId));
         return PublicProfileResponse.from(p, photoLinks, veil);
     }
 }

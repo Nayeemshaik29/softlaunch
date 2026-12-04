@@ -74,7 +74,7 @@ export function Choice({ selected, onClick, children, role = "radio" }: { select
   );
 }
 
-export function Chip({ selected, onClick, children, disabled }: { selected: boolean; onClick: () => void; children: ReactNode; disabled?: boolean }) {
+export function Chip({ selected, onClick, children, disabled, emoji }: { selected: boolean; onClick: () => void; children: ReactNode; disabled?: boolean; emoji?: string }) {
   return (
     <button
       type="button"
@@ -83,6 +83,7 @@ export function Chip({ selected, onClick, children, disabled }: { selected: bool
       onClick={onClick}
       className={`min-h-12 rounded-full border px-4 text-sm font-medium transition-colors disabled:opacity-45 ${selected ? "border-accent bg-surface-2 text-text" : "border-line text-muted hover:text-text"}`}
     >
+      {emoji && <span aria-hidden className="mr-2 inline-block">{emoji}</span>}
       {children}
     </button>
   );

@@ -15,9 +15,11 @@ Every piece of personal data SoftLaunch stores, where, why, and for how long. Bu
 | Date of birth | user-service · user-db | 18+ check, age shown to others, age filters | until account deletion |
 | Profile: bio, pronouns, height, job, company, education, languages, habits, interests, prompts, hangout places, relationship intent | user-service · user-db | shown to other members, matching | until account deletion |
 | Gender, "interested in" | user-service · user-db | matching. **Sensitive**: can reveal sexual orientation | until account deletion |
+| **Orientation**, "here as a couple" (both optional) | user-service · user-db | shown on the profile and usable in other people's filters, only if the person adds them. **Sensitive** | until removed or account deletion |
+| Discover filters (distance, height, languages, looking for, shared desires, orientation, ...) | user-service · user-db `profiles.discover_filters` (JSON) | decide who you see. Only the owner sees them; can reveal sexual orientation | until changed or account deletion |
 | City + **exact latitude/longitude** | user-db (profile), Redis `geo:users` | nearby feed. Others only see a distance, rounded up | until account deletion or location change |
 | Photos | user-service · S3 bucket (private) | shown to members via expiring links. Re-encoded on upload: **camera metadata/GPS removed** | until removed or account deletion. Unconfirmed uploads: 1 day |
-| Blurred photo copies (120 px) | user-service · S3, next to each photo | Veiled photos: what others see before a match | same as the photo |
+| Blurred photo copies (120 px) | user-service · S3, next to each photo | Veiled photos: what others see until the person likes them (or they match). On by default for women | same as the photo |
 | Privacy settings (Private Mode, Veiled photos) | user-db (profile) + Redis sets `privacy:private_mode`, `privacy:veiled` | hide you / blur your photos everywhere at once | until changed or account deletion |
 | **Desires** (into / open to / not into) | user-db `profile_desires` | After dark: show people what you BOTH like. Others only ever see the shared ones; "not into" never leaves the server | until changed or account deletion |
 | Plus purchases: plan, amount, Razorpay order/payment ids, dates | user-db `purchases` | payment records, refunds, tax | **kept after account deletion** (law: [FILL IN: e.g. 8 years under Indian tax rules]); holds ids and amounts only |
@@ -25,7 +27,7 @@ Every piece of personal data SoftLaunch stores, where, why, and for how long. Bu
 | Swipes, matches | match-service · match-db | matching, "who liked whom" | until unmatch / account deletion |
 | Chat messages | chat-service · Mongo | messaging | **24 hours** (auto-delete), or earlier on unmatch / deletion |
 | Message text for scam screening | Kafka `message.screening` → ai-service | scam/fraud detection by **our own AI on our servers** | 24 hours in Kafka. The verdict stores **no text** |
-| Online status, typing | chat-service · Redis | presence shown to matches | 60 seconds (expires automatically) |
+| Online status, typing | chat-service · Redis | presence shown to members in Discover ("Online now") and to matches; never for Private Mode | 60 seconds (expires automatically) |
 | Last seen time | chat-service · Redis | "last seen" shown to matches | overwritten on each visit; removed on account deletion |
 | Screenshot / screen-recording events in a chat | chat-service → safety-service · Mongo | warn the other person; detect patterns | 90 days |
 | Notifications | notification-service · notification-db | in-app notifications | until account deletion |

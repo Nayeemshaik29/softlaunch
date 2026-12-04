@@ -52,8 +52,8 @@ export function SwipeDeck() {
   const load = useCallback(async () => {
     try {
       const me = await myProfile();
-      const radius = Math.min(100, Math.max(1, me?.maxDistanceKm ?? 25));
-      const feed = await api<FeedCard[]>(`/api/discovery/feed?radiusKm=${radius}`);
+      const radius = me?.filters?.anywhere ? 20100 : Math.min(100, Math.max(1, me?.maxDistanceKm ?? 25));
+      const feed = await api<FeedCard[]>(`/api/discovery/feed?radiusKm=${radius}${me?.filters?.onlineOnly ? "&onlineOnly=true" : ""}`);
       setLoadError(false);
       setNeedsLocation(false);
       setCards((prev) => {
@@ -176,7 +176,7 @@ export function SwipeDeck() {
     <div className="mx-auto flex w-full max-w-[420px] flex-col items-center">
       <p role="status" aria-live="polite" className="sr-only">{status}</p>
 
-      <div className="relative aspect-[3/4] w-full [perspective:1200px]">
+      <div className="relative aspect-[3/4] max-h-[max(17rem,calc(100dvh-21.5rem-env(safe-area-inset-top)-env(safe-area-inset-bottom)))] w-full [perspective:1200px]">
         {cards === null ? (
           <Skeleton className="absolute inset-0 rounded-lg" />
         ) : cards.length === 0 ? (
@@ -207,7 +207,7 @@ export function SwipeDeck() {
 
       {cards && cards.length > 0 && !outOfEnergy && (
         <motion.div
-          className="mt-8 flex items-center gap-6"
+          className="mt-[clamp(1rem,3.5dvh,2rem)] flex items-center gap-[clamp(0.75rem,4vw,1.5rem)]"
           initial={reduce ? { opacity: 0 } : { opacity: 0, y: 12 }}
           animate={{ opacity: 1, y: 0 }}
           transition={spring.gentle}

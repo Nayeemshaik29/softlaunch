@@ -39,11 +39,11 @@ softlaunch:
   outbox:
     poll-interval: 2s
   kyc:
-    subject-pepper: dev-only-pepper-change-me
+    subject-pepper: dev-only-pepper-change-me   # production: KYC_SUBJECT_PEPPER (verification-service-prod.yaml)
     digilocker:
       authorize-url: https://not-used-in-dev.invalid
       token-url: https://not-used-in-dev.invalid
       client-id: dev
       client-secret: dev
-      redirect-uri: http://localhost:8080/api/verification/digilocker/callback
-      app-return-url: softlaunch://verification
+      redirect-uri: ${PUBLIC_API_URL:http://localhost:8080}/api/verification/digilocker/callback
+      app-return-url: ${WEB_URL:http://localhost:3030}/plus   # after DigiLocker: back to the website (?status=VERIFIED|FAILED)

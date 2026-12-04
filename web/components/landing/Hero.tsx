@@ -1,6 +1,5 @@
 "use client";
 
-import { motion, useReducedMotion } from "framer-motion";
 import { useRouter } from "next/navigation";
 import { useCallback, useState } from "react";
 import { ButtonLink } from "@/components/ui/Button";
@@ -9,11 +8,9 @@ import { GoogleButton } from "@/components/ui/GoogleButton";
 import { Torn } from "@/components/ui/Torn";
 import { ApiError } from "@/lib/api";
 import { googleSignIn, setPendingGoogle } from "@/lib/google";
-import { spring } from "@/lib/motion";
 
 /** Design v2 hero: the "Afterglow" sunburst, huge condensed caps in Jet Black, sticker CTA. Pure CSS: no 3D, no images. */
 export function Hero() {
-  const reduce = useReducedMotion();
   const router = useRouter();
   const [error, setError] = useState<string | null>(null);
 
@@ -29,32 +26,25 @@ export function Hero() {
     }
   }, [router]);
 
-  const rise = (delay: number) =>
-    reduce
-      ? { initial: { opacity: 0 }, animate: { opacity: 1 }, transition: { duration: 0.2, delay } }
-      : { initial: { opacity: 0, y: 16 }, animate: { opacity: 1, y: 0 }, transition: { ...spring.soft, delay } };
-
   return (
     <section className="relative isolate overflow-hidden bg-burst pb-24 pt-28 sm:pb-32 sm:pt-36" aria-labelledby="hero-title">
       <div className="relative mx-auto w-full max-w-[1200px] px-4 sm:px-6">
-        <motion.h1
-          initial={reduce ? false : { y: 16, opacity: 0 }}
-          animate={{ y: 0, opacity: 1 }}
-          transition={spring.soft}
+        {/* CSS entrances, not JS: the headline is visible in the very first paint, also on slow phones */}
+        <h1
           id="hero-title"
-          className="max-w-[1000px] font-display text-[clamp(4rem,11vw,10.5rem)] leading-[0.86] text-on-accent"
+          className="hero-slide max-w-[1000px] font-display text-[clamp(4rem,11vw,10.5rem)] leading-[0.86] text-on-accent"
         >
           Dating that doesn&rsquo;t waste your evening.
-        </motion.h1>
-        <motion.p {...rise(0.08)} className="mt-6 max-w-xl text-lg font-semibold text-on-accent">
+        </h1>
+        <p className="hero-rise mt-6 max-w-xl text-lg font-semibold text-on-accent">
           Fewer, better matches near you. Verified people. Chats that fade after a day.
-        </motion.p>
-        <motion.div {...rise(0.16)} className="mt-10 flex flex-wrap items-center gap-4">
+        </p>
+        <div className="hero-rise [animation-delay:80ms] mt-10 flex flex-wrap items-center gap-4">
           <ButtonLink href="/signup" size="lg" className="!border-on-accent !bg-on-accent !text-text">
             Make your profile
           </ButtonLink>
           <div className="w-[280px]"><GoogleButton onCredential={(t) => void onGoogle(t)} onError={setError} /></div>
-        </motion.div>
+        </div>
         {error && <p role="alert" className="mt-4 inline-block rounded-md bg-bg px-3 py-2 text-sm text-danger">{error}</p>}
 
         <div aria-hidden className="pointer-events-none absolute right-6 top-0 hidden rotate-12 md:block"><Star size={84} className="stroke-on-accent" /></div>

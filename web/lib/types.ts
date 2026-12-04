@@ -17,7 +17,10 @@ export interface FeedCard {
   photoUrls: string[];
   reasons: string[];
   score: number;
-  veiled: boolean; // photos are blurred copies until you match
+  veiled: boolean; // photos are blurred copies until they like you
+  isNew?: boolean; // joined in the last 7 days
+  couple?: boolean;
+  online?: boolean; // has the app open now (never for Private Mode)
   mutualDesires: string[]; // desires you both chose (shown in After dark)
   crownedUntil?: string | null; // King of the Hill: shown first, with a crown, until then
 }
@@ -151,9 +154,30 @@ export interface MyProfile extends PublicProfile {
   photos: PhotoRef[];
   privateMode: boolean;
   veiledPhotos: boolean;
+  heightCm: number | null;
+  languages: string[];
+  sexuality: string | null;
+  couple: boolean;
+  filters: DiscoverFilters | null;
   ageMin: number | null;
   ageMax: number | null;
   maxDistanceKm: number | null;
+}
+
+/** user-service DiscoverFilters: empty / null / false = don't care */
+export interface DiscoverFilters {
+  anywhere?: boolean | null;
+  onlineOnly?: boolean | null;
+  newOnly?: boolean | null;
+  verifiedOnly?: boolean | null;
+  withPhotos?: boolean | null;
+  couples?: "ONLY" | "HIDE" | null;
+  heightMin?: number | null;
+  heightMax?: number | null;
+  lookingFor?: string[] | null;
+  desires?: string[] | null;
+  languages?: string[] | null;
+  sexualities?: string[] | null;
 }
 
 export interface PrivacySettings {

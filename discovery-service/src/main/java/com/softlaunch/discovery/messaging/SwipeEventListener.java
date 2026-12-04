@@ -29,6 +29,10 @@ public class SwipeEventListener {
             if (event.swiperId() != null) {
                 feedCache.evict(event.swiperId());
             }
+            // a like unveils the liker's photos for the person they liked: rebuild that feed now
+            if (event.targetId() != null && !"PASS".equals(event.direction())) {
+                feedCache.evict(event.targetId());
+            }
         } catch (JacksonException e) {
             log.warn("Ignoring unreadable swipe.recorded event: {}", payload);
         }

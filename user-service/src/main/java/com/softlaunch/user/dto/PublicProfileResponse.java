@@ -30,7 +30,9 @@ public record PublicProfileResponse(
         Set<String> languages,
         String city,
         List<String> photoUrls,
-        boolean veiled   // true = the photos are blurred copies (no match yet)
+        boolean veiled,   // true = the photos are blurred copies (they haven't liked the viewer yet)
+        com.softlaunch.user.model.Sexuality sexuality,
+        boolean couple
 ) {
     public static PublicProfileResponse from(Profile p, PhotoLinks photoLinks, boolean veil) {
         User user = p.getUser();
@@ -56,7 +58,9 @@ public record PublicProfileResponse(
                 Set.copyOf(p.getLanguages()),
                 p.getCity(),
                 veil ? photoLinks.veiledOf(p.getPhotoKeys()) : photoLinks.of(p.getPhotoKeys()),
-                veil
+                veil,
+                p.getSexuality(),
+                p.isCouple()
         );
     }
 }

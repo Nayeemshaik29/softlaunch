@@ -46,6 +46,9 @@ jobs:
           cache-dependency-path: ${{ matrix.service }}/pom.xml
       # *ApplicationTests start the whole Spring context (config-server, DBs, Kafka...): they are
       # covered by the e2e job instead, against the real thing.
+      # Maven's download server sometimes drops a connection: retry instead of failing the whole run
+      - name: Download Maven (with retries)
+        run: for i in 1 2 3 4 5; do ./mvnw -v && exit 0; echo "retry $i"; sleep $((i * 10)); done; exit 1
       - name: Unit tests + jar
         run: ./mvnw -B -ntp package '-Dtest=!*ApplicationTests' -Dsurefire.failIfNoSpecifiedTests=false
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -144,9 +147,9 @@ jobs:
           for i in $(seq 1 30); do curl -sf http://localhost:3031/ > /dev/null && break; sleep 1; done
           python3 ../ci/lighthouse_check.py http://localhost:3031 / /login /signup
       # The iOS / Android apps ship a static export of the same app: make sure it still builds.
-      # (After Lighthouse: this build replaces .next, which `next start` above needed.)
+      # (It has its own build folder, .next-mobile: see distDir in next.config.ts.)
       - name: Mobile build (static export for the Capacitor apps)
-        run: BUILD_TARGET=mobile npx next build && test -f out/swipe/index.html && test -f out/chat/index.html
+        run: BUILD_TARGET=mobile npx next build && test -f .next-mobile/swipe/index.html && test -f .next-mobile/chat/index.html
       - name: Lighthouse reports
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

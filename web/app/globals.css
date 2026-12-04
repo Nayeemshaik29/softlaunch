@@ -196,3 +196,19 @@
 .sr-only-focusable:not(:focus):not(:focus-within) {
   position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap;
 }
+
+/* Landing hero: plain CSS so nothing waits for JavaScript. The headline only moves, it is never transparent. */
+@keyframes hero-slide { from { transform: translateY(16px) } }
+@keyframes hero-rise { from { opacity: 0; transform: translateY(16px) } }
+@media (prefers-reduced-motion: no-preference) {
+  .hero-slide { animation: hero-slide .5s cubic-bezier(.2,.8,.2,1) both }
+  .hero-rise { animation: hero-rise .5s cubic-bezier(.2,.8,.2,1) both }
+}
+
+/* Very large system text (Android): see NativeBoot. 1 = untouched, which is always the case on the website. */
+.cap-bar { zoom: var(--tz-bar, 1) }
+.cap-logo { zoom: var(--tz-logo, 1) }
+.cap-card { zoom: var(--tz-card, 1) }   /* the swipe card is a preview; the full profile behind "i" grows all the way */
+.cap-card .font-display { zoom: 1 }
+.font-display { zoom: var(--tz-display, 1); overflow-wrap: break-word }
+.font-display .font-display { zoom: 1 }

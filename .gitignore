@@ -16,3 +16,10 @@ out/
 
 # Logs
 *.log
+# App signing keys, wherever they are
+*.jks
+*.keystore
+keystore.properties
+*.p12
+*.p8
+*.mobileprovision

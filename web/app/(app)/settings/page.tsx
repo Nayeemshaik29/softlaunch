@@ -72,7 +72,7 @@ export default function SettingsPage() {
       setStatus(
         key === "privateMode"
           ? value ? "Private Mode is on. Only people you like can see you." : "Private Mode is off."
-          : value ? "Your photos are veiled until you match." : "Your photos are visible to everyone in Discover.",
+          : value ? "Your photos are veiled until you like someone." : "Your photos are visible to everyone in Discover.",
       );
     } catch {
       setPrivacy(before);
@@ -108,8 +108,8 @@ export default function SettingsPage() {
             <Switch
               label="Veiled photos"
               description={t(
-                "Others see a soft blur instead of your photos until you match. Your profile is still real and verified.",
-                "Keep a little mystery: your photos stay behind a soft veil until it's mutual.",
+                "Others see a soft blur instead of your photos. Someone sees the real ones only once you like them.",
+                "Keep a little mystery: the veil only lifts for people you like.",
               )}
               checked={privacy.veiledPhotos}
               busy={busy === "veiledPhotos"}
@@ -141,7 +141,8 @@ export default function SettingsPage() {
         <h2 id="discover" className="text-xs font-bold tracking-[0.14em] text-accent uppercase">Discover</h2>
         <ul className="mt-2 divide-y divide-line">
           {[
-            { href: "/filters", title: "Filters", body: "Age, distance and who you'd like to see" },
+            { href: "/filters", title: "Filters", body: "Distance, age, online, turn-ons and more" },
+            { href: "/details", title: "My details", body: "Looking for, height, languages, orientation, couple" },
             { href: "/desires", title: "Desires", body: "What you're into. Only shared ones are ever shown" },
             { href: "/plus", title: "SoftLaunch Plus", body: "From ₹49 a week: see who liked you, more energy, rewind" },
           ].map((l) => (

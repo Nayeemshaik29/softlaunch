@@ -58,6 +58,13 @@ public class PrivacyService {
         return new PrivacySettings(p.isPrivateMode(), p.isVeiledPhotos());
     }
 
+    /** Women's photos start veiled: people see a blur until she likes them. She can switch it off in Settings. */
+    public void veilByDefault(Profile p) {
+        photos.ensureVeils(List.copyOf(p.getPhotoKeys()));
+        p.setVeiledPhotos(true);
+        registry.setVeiled(p.getUserId(), true);
+    }
+
     /** Account deleted: drop from the Private Mode set. */
     public void forget(UUID userId) {
         registry.set(userId, false);

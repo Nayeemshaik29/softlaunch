@@ -13,7 +13,7 @@ import java.util.Map;
 import java.util.UUID;
 
 /**
- * "Are these two people matched?" asked to match-service. Used to decide whether a veiled profile's real photos
+ * "Are they matched, or did the owner like the viewer?" asked to match-service. Used to decide whether a veiled profile's real photos
  * may be shown. FAILS CLOSED: if match-service doesn't answer, the photos stay veiled.
  * (Own RestClient + LoadBalancerClient on purpose: a shared @LoadBalanced builder bean could be picked up by the
  * Eureka client itself.)
@@ -33,14 +33,14 @@ public class MatchChecker {
         this.http = RestClient.builder().requestFactory(f).build();
     }
 
-    public boolean matched(UUID a, UUID b) {
+    public boolean maySeeRealPhotos(UUID viewer, UUID owner) {
         try {
             ServiceInstance match = loadBalancer.choose("match-service");
             if (match == null) throw new IllegalStateException("no match-service instance");
             Map<?, ?> body = http.get()
-                    .uri(match.getUri() + "/internal/matches/between?a={a}&b={b}", a, b)
+                    .uri(match.getUri() + "/internal/matches/between?a={a}&b={b}", viewer, owner)
                     .retrieve().body(Map.class);
-            return body != null && Boolean.TRUE.equals(body.get("matched"));
+            return body != null && (Boolean.TRUE.equals(body.get("matched")) || Boolean.TRUE.equals(body.get("bLikesA")));
         } catch (RuntimeException e) {
             log.warn("Match check failed ({}); keeping photos veiled", e.getClass().getSimpleName());
             return false;

@@ -15,7 +15,11 @@ public class SubjectHasher {
 
     private final SecretKeySpec key;
 
-    public SubjectHasher(@Value("${softlaunch.kyc.subject-pepper}") String pepper) {
+    public SubjectHasher(@Value("${softlaunch.kyc.subject-pepper}") String pepper,
+                         @Value("${softlaunch.production:false}") boolean production) {
+        if (production && (pepper.isBlank() || pepper.startsWith("dev-only"))) {
+            throw new IllegalStateException("Set KYC_SUBJECT_PEPPER on the production server (a long random value, never change it later)");
+        }
         this.key = new SecretKeySpec(pepper.getBytes(StandardCharsets.UTF_8), "HmacSHA256");
     }
 

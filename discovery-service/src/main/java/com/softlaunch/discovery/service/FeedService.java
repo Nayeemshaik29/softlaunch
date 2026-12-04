@@ -1,5 +1,6 @@
 package com.softlaunch.discovery.service;
 
+import com.softlaunch.discovery.client.SwipedUsersClient;
 import com.softlaunch.discovery.client.UserProfileClient;
 import com.softlaunch.discovery.dto.FeedCard;
 import com.softlaunch.discovery.dto.FeedProfile;
@@ -16,6 +17,7 @@ import java.util.stream.Collectors;
 @Service
 public class FeedService {
 
+    private static final int MAX_CARDS = 50;
     private static final int MAX_DISTANCE_POINTS = 40;
     private static final int POINTS_PER_SHARED_INTEREST = 8;
     private static final int MAX_SHARED_INTERESTS_COUNTED = 4;
@@ -37,9 +39,13 @@ public class FeedService {
     private final VibeScores vibeScores;
     private final PrivateModeFilter privateMode;
     private final CrownBoost crowns;
-
+    private final OnlineStatus online;
+    private final SwipedUsersClient swipes;
     public FeedService(LocationService locationService, UserProfileClient userProfileClient, FeedCache feedCache,
-                       SafetyFilter safetyFilter, VibeScores vibeScores, PrivateModeFilter privateMode, CrownBoost crowns) {
+                       SafetyFilter safetyFilter, VibeScores vibeScores, PrivateModeFilter privateMode, CrownBoost crowns,
+                       OnlineStatus online, SwipedUsersClient swipes) {
+        this.online = online;
+        this.swipes = swipes;
         this.crowns = crowns;
         this.privateMode = privateMode;
         this.vibeScores = vibeScores;
@@ -49,7 +55,7 @@ public class FeedService {
         this.safetyFilter = safetyFilter;
     }
 
-    public List<FeedCard> feed(UUID me, int radiusKm) {
+    public List<FeedCard> feed(UUID me, int radiusKm, boolean onlineOnly) {
         List<FeedCard> feed = feedCache.get(me, radiusKm).orElseGet(() -> {
             List<FeedCard> fresh = buildFeed(me, radiusKm);
             feedCache.put(me, radiusKm, fresh);
@@ -59,11 +65,11 @@ public class FeedService {
         Set<String> hidden = safetyFilter.hiddenFrom(me);
         List<FeedCard> visible = hidden.isEmpty() ? feed
                 : feed.stream().filter(card -> !hidden.contains(card.userId().toString())).toList();
-        return crowns.apply(privateMode.apply(me, visible));
+        return crowns.apply(online.apply(privateMode.apply(me, visible), onlineOnly)).stream().limit(MAX_CARDS).toList();
     }
 
     private List<FeedCard> buildFeed(UUID me, int radiusKm) {
-        List<NearbyUserResponse> nearby = locationService.nearby(me, radiusKm);
+        List<NearbyUserResponse> nearby = locationService.candidates(me, radiusKm);
         if (nearby.isEmpty()) {
             return List.of();
         }
@@ -81,26 +87,47 @@ public class FeedService {
         List<NearbyUserResponse> candidates = nearby.stream()
                 .filter(n -> profiles.containsKey(n.userId()))
                 .filter(n -> isMutualFit(myProfile, profiles.get(n.userId())))
+                .filter(n -> FeedFilter.passes(myProfile, profiles.get(n.userId())))
                 .toList();
         // location + preferences decide WHO is in the feed; the AI only helps ORDER them
         Map<UUID, Double> vibe = vibeScores.forCandidates(me, candidates.stream().map(NearbyUserResponse::userId).toList());
 
+        Map<UUID, List<String>> revealed = revealedPhotos(me, candidates.stream().map(n -> profiles.get(n.userId())).toList());
         return candidates.stream()
-                .map(n -> toCard(myProfile, profiles.get(n.userId()), n.distanceKm(), radiusKm, vibe.get(n.userId())))
+                .map(n -> toCard(myProfile, profiles.get(n.userId()), n.distanceKm(), radiusKm, vibe.get(n.userId()), revealed.get(n.userId())))
                 .sorted(Comparator.comparingInt(FeedCard::score).reversed())
                 .toList();
     }
 
+    /** Veiled people who LIKED me: their real photos. If anything fails they simply stay blurred. */
+    private Map<UUID, List<String>> revealedPhotos(UUID me, List<FeedProfile> candidates) {
+        List<UUID> veiled = candidates.stream().filter(p -> Boolean.TRUE.equals(p.veiledPhotos())).map(FeedProfile::userId).toList();
+        if (veiled.isEmpty()) return Map.of();
+        Set<String> likedMe = swipes.likedBy(me);
+        List<UUID> ids = veiled.stream().filter(id -> likedMe.contains(id.toString())).limit(100).toList();
+        if (ids.isEmpty()) return Map.of();
+        try {
+            return userProfileClient.getPhotos(ids);
+        } catch (RuntimeException e) {
+            return Map.of();
+        }
+    }
+
     private Map<UUID, FeedProfile> loadProfiles(List<UUID> ids) {
         try {
-            return userProfileClient.getProfiles(ids).stream()
+            List<FeedProfile> loaded = new ArrayList<>();
+            for (int i = 0; i < ids.size(); i += 100) {   // user-service takes 100 ids per call
+                loaded.addAll(userProfileClient.getProfiles(ids.subList(i, Math.min(ids.size(), i + 100))));
+            }
+            return loaded.stream()
                     .collect(Collectors.toMap(FeedProfile::userId, Function.identity()));
         } catch (FeignException e) {
             throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "Feed temporarily unavailable");
         }
     }
 
-    private FeedCard toCard(FeedProfile me, FeedProfile them, int distanceKm, int radiusKm, Double vibeSimilarity) {
+    private FeedCard toCard(FeedProfile me, FeedProfile them, int distanceKm, int radiusKm, Double vibeSimilarity,
+                            List<String> revealedPhotos) {
         List<String> reasons = new ArrayList<>();
 
         int distancePoints = (int) Math.round(
@@ -142,8 +169,9 @@ public class FeedService {
         int score = distancePoints + interestPoints + intentPoints + completenessPoints + verifiedPoints + vibePoints;
 
         return new FeedCard(them.userId(), them.displayName(), them.verified(), them.age(), distanceKm, them.bio(), them.city(),
-                them.lookingFor(), shared, them.photoUrls(), reasons, score, Boolean.TRUE.equals(them.veiledPhotos()),
-                mutualDesires(me, them));
+                them.lookingFor(), shared, revealedPhotos != null ? revealedPhotos : them.photoUrls(), reasons, score,
+                revealedPhotos == null && Boolean.TRUE.equals(them.veiledPhotos()), mutualDesires(me, them), null,
+                FeedFilter.isNew(them), Boolean.TRUE.equals(them.couple()), false);
     }
     /** Desires both people chose (into or open to), minus anything either of them is NOT into. */
     static List<String> mutualDesires(FeedProfile me, FeedProfile them) {

@@ -8,6 +8,7 @@ import { pretty } from "@/components/onboarding/CardPreview";
 import { Crown } from "@/components/hearts/Heart";
 import { api } from "@/lib/api";
 import { desireInfo } from "@/lib/desires";
+import { intentLabel, sexualityLabel } from "@/lib/intents";
 import { spring } from "@/lib/motion";
 import type { FeedCard, SwipeAction } from "@/lib/types";
 
@@ -33,12 +34,10 @@ interface FullProfile {
   city: string | null;
   photoUrls: string[];
   veiled: boolean;
+  sexuality: string | null;
+  couple: boolean;
 }
 
-const INTENT: Record<string, string> = {
-  LONG_TERM: "A relationship", LONG_TERM_OPEN_TO_SHORT: "Relationship, open to short", SHORT_TERM_OPEN_TO_LONG: "Short-term, open to more",
-  CASUAL_DATING: "Casual dating", HOOKUP: "Hookups", FRIENDS_WITH_BENEFITS: "Friends with benefits", NEW_FRIENDS: "New friends",
-};
 const height = (cm: number) => { const inch = Math.round(cm / 2.54); return `${Math.floor(inch / 12)}′ ${inch % 12}″`; };
 
 /** Tap a card → everything about them. Only desires you BOTH chose are shown (theirs stay private otherwise). */
@@ -62,6 +61,8 @@ export function ProfileSheet({ card, onClose, onAction, onNote }: {
 
   const photos = card.photoUrls.length ? card.photoUrls : p?.photoUrls ?? [];
   const about: [string, string | null][] = p ? [
+    ["Here as", p.couple ? "A couple" : null],
+    ["Orientation", p.sexuality ? sexualityLabel(p.sexuality) : null],
     ["Height", p.heightCm ? height(p.heightCm) : null],
     ["Works as", [p.jobTitle, p.company].filter(Boolean).join(" at ") || null],
     ["Studied", p.education],
@@ -90,7 +91,7 @@ export function ProfileSheet({ card, onClose, onAction, onNote }: {
                 <button type="button" aria-label="Next photo" className="absolute inset-y-0 right-0 w-1/3" onClick={() => setPhoto((i) => Math.min(photos.length - 1, i + 1))} />
               </>
             )}
-            {card.veiled && <p className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full bg-bg/60 px-4 py-1.5 text-sm font-semibold">Photos unveil when you match</p>}
+            {card.veiled && <p className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full bg-bg/60 px-4 py-1.5 text-sm font-semibold">Photos unveil if they like you</p>}
             {card.crownedUntil && (
               <span className="absolute left-3 top-6 inline-flex items-center gap-1.5 rounded-full border-2 border-bg bg-accent px-3 py-1 text-xs font-extrabold tracking-[0.06em] text-on-accent"><Crown size={16} fill="var(--bg)" /> KING OF THE HILL</span>
             )}
@@ -124,7 +125,7 @@ export function ProfileSheet({ card, onClose, onAction, onNote }: {
             {p && p.lookingFor.length > 0 && (
               <section>
                 <h3 className="text-xs font-bold tracking-[0.14em] text-muted uppercase">Looking for</h3>
-                <div className="mt-2 flex flex-wrap gap-2">{p.lookingFor.map((l) => <span key={l} className="rounded-full border-[1.5px] border-text px-3 py-1 text-sm font-semibold">{INTENT[l] ?? pretty(l)}</span>)}</div>
+                <div className="mt-2 flex flex-wrap gap-2">{p.lookingFor.map((l) => <span key={l} className="rounded-full border-[1.5px] border-text px-3 py-1 text-sm font-semibold">{intentLabel(l)}</span>)}</div>
               </section>
             )}
 

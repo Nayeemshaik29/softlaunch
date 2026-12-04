@@ -21,9 +21,10 @@ import java.util.UUID;
 @Service
 public class LocationService {
 
-    private static final int SEARCH_LIMIT = 200;
+    private static final int SEARCH_LIMIT = 1000;
     private static final String GEO_KEY = "geo:users";
     private static final int MAX_RESULTS = 50;
+    private static final int MAX_CANDIDATES = 198;   // the feed filters these further (2 profile batches of 100, incl. me)
 
     private final StringRedisTemplate redis;
     private final SwipedUsersClient swipedUsersClient;
@@ -53,6 +54,11 @@ public class LocationService {
         feedCache.evict(me);
     }
     public List<NearbyUserResponse> nearby(UUID me, int radiusKm) {
+        return candidates(me, radiusKm).stream().limit(MAX_RESULTS).toList();
+    }
+
+    /** Nearest people I haven't swiped on, before any filters. */
+    List<NearbyUserResponse> candidates(UUID me, int radiusKm) {
         requireLocation(me);
         Set<String> alreadySwiped = swipedUsersClient.swipedBy(me);
 
@@ -75,7 +81,7 @@ public class LocationService {
                 .map(r -> new NearbyUserResponse(
                         UUID.fromString(r.getContent().getName()),
                         roundUpKm(r.getDistance().getValue())))
-                .limit(MAX_RESULTS)
+                .limit(MAX_CANDIDATES)
                 .toList();
     }
 

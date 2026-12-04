@@ -36,6 +36,12 @@ public class DigiLockerKycProvider implements KycProvider {
     }
 
     @Override
+    public boolean available() {
+        return props.clientId() != null && !props.clientId().isBlank() && !props.clientId().equals("dev")
+                && !props.authorizeUrl().endsWith(".invalid") && !props.tokenUrl().endsWith(".invalid");
+    }
+
+    @Override
     public String authorizationUrl(String state, String codeChallenge) {
         return UriComponentsBuilder.fromUriString(props.authorizeUrl())
                 .queryParam("response_type", "code")

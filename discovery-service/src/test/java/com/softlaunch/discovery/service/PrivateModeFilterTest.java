@@ -58,6 +58,14 @@ class PrivateModeFilterTest {
     }
 
     @Test
+    void someoneVeiledWhoLikedMeKeepsTheirRealPhotos() {
+        veiledIds.add(likedMe.userId().toString());
+        when(swipes.likedBy(me)).thenReturn(Set.of(likedMe.userId().toString()));
+
+        assertThat(filter().apply(me, List.of(likedMe)).get(0).photoUrls()).isNotEmpty();
+    }
+
+    @Test
     void privatePeopleAreShownOnlyToPeopleTheyLiked() {
         when(swipes.likedBy(me)).thenReturn(Set.of(likedMe.userId().toString()));
         List<FeedCard> out = filter(hidden, likedMe).apply(me, List.of(open, hidden, likedMe));

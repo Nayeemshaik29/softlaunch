@@ -23,6 +23,12 @@ public class ProfileController {
         return profileService.getMyProfile(userId);
     }
 
+    @PutMapping("/details")
+    public MyProfileResponse updateDetails(@RequestHeader("X-User-Id") UUID userId,
+                                           @Valid @RequestBody com.softlaunch.user.dto.ProfileDetailsRequest request) {
+        return profileService.updateDetails(userId, request);
+    }
+
     @PutMapping("/preferences")
     public MyProfileResponse updatePreferences(@RequestHeader("X-User-Id") UUID userId,
                                                @Valid @RequestBody com.softlaunch.user.dto.PreferencesRequest request) {

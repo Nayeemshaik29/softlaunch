@@ -10,8 +10,8 @@ import java.util.Set;
 
 /** PUT body and GET response for /api/users/me/profile/desires (only the owner ever sees NOT_INTO). */
 public record DesiresDto(
-        @NotNull @Size(max = 3, message = "Pick up to 3 you're really into") Set<Desire> into,
-        @NotNull @Size(max = 3, message = "Pick up to 3 you're open to") Set<Desire> openTo,
+        @NotNull @Size(max = 10, message = "Pick up to 10 you're really into") Set<Desire> into,
+        @NotNull @Size(max = 10, message = "Pick up to 10 you're open to") Set<Desire> openTo,
         @NotNull Set<Desire> notInto) {
 
     @AssertTrue(message = "Each desire can only be in one list")

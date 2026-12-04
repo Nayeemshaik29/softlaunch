@@ -166,9 +166,54 @@ card = eventually(feed_has_bharat, seconds=60)
 check("feed shows Bharat to Asha (discovery → gRPC match + Feign user)", card,
       f"score {card['score']}, shared {card['sharedInterests']}" if card else "not in feed")
 
+# ---------- 3b. filters, turn-ons, looking for ----------
+def feed_ids(tok, query=""):
+    s, b = call("GET", f"{GW}/api/discovery/feed{query}", tok=tok)
+    return [c["userId"] for c in js(b)] if s == 200 and isinstance(js(b), list) else None
+
+
+def filtered(filters):
+    """Saves Asha's filters and says whether Bharat is still in her feed (the cache is dropped through Kafka)."""
+    s, b = call("PUT", f"{GW}/api/users/me/profile/preferences",
+                {"ageMin": 21, "ageMax": 40, "maxDistanceKm": 50, "interestedIn": ["MAN"], "filters": filters}, tok=A)
+    if s != 200:
+        return f"HTTP {s}"
+    time.sleep(3)
+    ids = feed_ids(A)
+    return None if ids is None else b_id in ids
+
+
+s, b = call("PUT", f"{GW}/api/users/me/profile/details", {"lookingFor": ["VIRTUAL", "NON_MONOGAMY", "ANYTHING_BUT_BORING"], "heightCm": 178,
+            "languages": ["Telugu"], "sexuality": "BISEXUAL", "couple": False}, tok=B)
+check("details saved (new 'looking for' choices fit the database rule)", s == 200 and js(b).get("heightCm") == 178, f"HTTP {s}")
+s, b = call("PUT", f"{GW}/api/users/me/profile/desires", {"into": ["INKED", "GAME_NIGHT"], "openTo": ["EQUALS"], "notInto": []}, tok=B)
+check("new desires saved", s == 200 and "INKED" in js(b).get("into", []), f"HTTP {s}")
+for label, f, want in [
+        ("looking for: virtual", {"lookingFor": ["VIRTUAL"]}, True), ("looking for: long term", {"lookingFor": ["LONG_TERM"]}, False),
+        ("height 170-180", {"heightMin": 170, "heightMax": 180}, True), ("height from 190", {"heightMin": 190}, False),
+        ("speaks Telugu", {"languages": ["Telugu"]}, True), ("speaks Hindi", {"languages": ["Hindi"]}, False),
+        ("orientation", {"sexualities": ["BISEXUAL"]}, True), ("other orientation", {"sexualities": ["GAY"]}, False),
+        ("new here", {"newOnly": True}, True), ("verified only", {"verifiedOnly": True}, False),
+        ("with photos", {"withPhotos": True}, False), ("couples only", {"couples": "ONLY"}, False), ("singles only", {"couples": "HIDE"}, True),
+        ("turn-on she hasn't picked herself finds nobody", {"desires": ["INKED"]}, False)]:
+    got = filtered(f)
+    check(f"filter {label} → {'shown' if want else 'hidden'}", got is want, got)
+call("PUT", f"{GW}/api/users/me/profile/desires", {"into": ["INKED"], "openTo": [], "notInto": []}, tok=A)
+check("filter turn-on they share → shown", filtered({"desires": ["INKED"]}) is True)
+check("filters cleared → shown", filtered({}) is True)
+check("online only: he isn't in the app → hidden", feed_ids(A, "?radiusKm=50&onlineOnly=true") == [])
+check("anywhere works", b_id in (feed_ids(A, "?radiusKm=20100") or []))
+
 # ---------- 4. match ----------
+def veil_for_bharat():
+    s, b = call("GET", f"{GW}/api/users/{a_id}/profile", tok=B)
+    return js(b).get("veiled")
+
+
+check("women start with veiled photos", veil_for_bharat() is True)
 s, b = call("POST", f"{GW}/api/matches/swipes", {"targetUserId": b_id, "direction": "LIKE"}, tok=A)
 check("Asha likes Bharat", s in (200, 201) and not js(b).get("matched"), f"HTTP {s}")
+check("her like unveils her photos for him, before any match", veil_for_bharat() is False)
 s, b = call("POST", f"{GW}/api/matches/swipes", {"targetUserId": a_id, "direction": "LIKE"}, tok=B)
 match_id = js(b).get("matchId")
 check("Bharat likes back → it's a match", s in (200, 201) and js(b).get("matched") and match_id, f"HTTP {s}")

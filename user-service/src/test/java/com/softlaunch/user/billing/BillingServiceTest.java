@@ -27,7 +27,7 @@ class BillingServiceTest {
             List.of(new BillingProperties.Plan("plus-month", "Plus · 1 month", 9900, Duration.ofDays(30), 0),
                     new BillingProperties.Plan("hearts-30", "30 Hearts", 12900, null, 30)), null);
     private final com.softlaunch.user.hearts.HeartService hearts = mock(com.softlaunch.user.hearts.HeartService.class);
-    private final MockPaymentProvider provider = new MockPaymentProvider();
+    private final MockPaymentProvider provider = new MockPaymentProvider(false);
     private final PurchaseRepository purchases = mock(PurchaseRepository.class);
     private final PlusMembershipRepository memberships = mock(PlusMembershipRepository.class);
     private final PlusEntitlement entitlement = mock(PlusEntitlement.class);
@@ -111,6 +111,21 @@ class BillingServiceTest {
         var checkout = billing.checkout(me, "plus-month");
         billing.mockPay(me, checkout.orderId());
         verify(hearts).credit(eq(me), eq(20), eq("plus_bonus"), any());
+    }
+
+    @Test
+    void theMockRefusesToRunInProduction() {
+        assertThatThrownBy(() -> new MockPaymentProvider(true)).hasMessageContaining("not allowed in production");
+    }
+
+    @Test
+    void withPaymentsOffNothingCanBeBoughtOrConfirmed() {
+        BillingService off = new BillingService(props, new OffPaymentProvider(), purchases, memberships, entitlement, new SimpleMeterRegistry(),
+                JsonMapper.builder().build(), hearts, mock(com.softlaunch.user.hearts.FreeTier.class));
+        assertThatThrownBy(() -> off.checkout(me, "plus-month")).hasMessageContaining("unavailable");
+        assertThatThrownBy(() -> off.confirm(me, "order", "pay", "sig")).isInstanceOf(ResponseStatusException.class);
+        assertThatThrownBy(() -> off.mockPay(me, "order")).isInstanceOf(ResponseStatusException.class);
+        verifyNoInteractions(hearts, entitlement);
     }
 
     // ---- Razorpay webhook (the safety net when the browser closes before confirming) ----

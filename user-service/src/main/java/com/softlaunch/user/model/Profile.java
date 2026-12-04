@@ -132,6 +132,20 @@ public class Profile {
     @Column(nullable = false)
     private boolean veiledPhotos;
 
+    /** Optional; shown on the profile when set. */
+    @Enumerated(EnumType.STRING)
+    @Column(length = 20)
+    private Sexuality sexuality;
+
+    /** "We're here as a couple" (one shared account). */
+    @org.hibernate.annotations.ColumnDefault("false")
+    @Column(nullable = false)
+    private boolean couple;
+
+    @Convert(converter = DiscoverFiltersConverter.class)
+    @Column(name = "discover_filters", columnDefinition = "text")
+    private DiscoverFilters filters;
+
     protected Profile() {
     }
 
@@ -347,6 +361,13 @@ public class Profile {
         return desires.entrySet().stream().filter(e -> e.getValue() == level).map(e -> e.getKey().name())
                 .collect(java.util.stream.Collectors.toCollection(java.util.TreeSet::new));
     }
+
+    public Sexuality getSexuality() { return sexuality; }
+    public void setSexuality(Sexuality sexuality) { this.sexuality = sexuality; }
+    public boolean isCouple() { return couple; }
+    public void setCouple(boolean couple) { this.couple = couple; }
+    public DiscoverFilters getFilters() { return filters; }
+    public void setFilters(DiscoverFilters filters) { this.filters = filters; }
 
     public boolean isPrivateMode() { return privateMode; }
     public void setPrivateMode(boolean privateMode) { this.privateMode = privateMode; }

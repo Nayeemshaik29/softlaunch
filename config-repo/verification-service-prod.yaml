@@ -8,5 +8,5 @@ softlaunch:
       token-url: ${DIGILOCKER_TOKEN_URL}
       client-id: ${DIGILOCKER_CLIENT_ID}
       client-secret: ${DIGILOCKER_CLIENT_SECRET}
-      redirect-uri: ${DIGILOCKER_REDIRECT_URI}     # e.g. https://api.<your-domain>/api/verification/digilocker/callback
-      app-return-url: ${APP_RETURN_URL}            # e.g. https://<your-domain>/verification (Android App Link)
+      redirect-uri: ${DIGILOCKER_REDIRECT_URI:${PUBLIC_API_URL}/api/verification/digilocker/callback}   # register exactly this with DigiLocker
+      app-return-url: ${APP_RETURN_URL:${WEB_URL}/plus}

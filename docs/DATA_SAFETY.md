@@ -25,7 +25,7 @@ Purposes: **AF** App functionality · **AM** Account management · **FP** Fraud 
 | Personal info → **Name** | Yes | No | No | Required | AF, AM |
 | Personal info → **Email address** | Yes | No | No | Required | AM |
 | Personal info → **User IDs** (account id) | Yes | No | No | Required | AF, AM, FP |
-| Personal info → **Sexual orientation** (gender + "interested in") | Yes | No | No | Required for matching | AF, P |
+| Personal info → **Sexual orientation** (gender + "interested in", and an optional orientation label) | Yes | No | No | Required for matching; the label is optional | AF, P |
 | Personal info → **Other info** (date of birth, gender, profile fields, ID-verification result) | Yes | No | No | DOB required; rest optional | AF, FP, P |
 | Messages → **Other in-app messages** (chats) | Yes | No | No | Optional (only if you chat) | AF, FP |
 | Photos and videos → **Photos** | Yes | No | No | Optional | AF |

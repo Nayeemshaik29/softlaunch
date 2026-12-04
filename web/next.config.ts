@@ -44,6 +44,7 @@ const nextConfig: NextConfig = {
         // Static export: no server, so no HTTP headers. The CSP goes in a <meta> tag instead (app/layout.tsx);
         // frame-ancestors is ignored in <meta>, and the app can't be framed by websites anyway.
         output: "export" as const,
+        distDir: ".next-mobile", // own build folder: building the apps never touches the running website's .next
         trailingSlash: true, // /swipe/index.html: what the apps' local file server resolves
       }
     : {

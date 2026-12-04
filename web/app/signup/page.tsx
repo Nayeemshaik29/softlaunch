@@ -18,20 +18,12 @@ import { currentPosition } from "@/lib/location";
 import { spring } from "@/lib/motion";
 import { completeLogin } from "@/lib/session";
 import { isNative, nativeAuthHeaders } from "@/lib/native";
+import { INTENTS } from "@/lib/intents";
 import type { Gender, PhotoRef } from "@/lib/types";
 
 const STEPS = 5;
 const GENDERS: { v: Gender; label: string }[] = [
   { v: "WOMAN", label: "Woman" }, { v: "MAN", label: "Man" }, { v: "NON_BINARY", label: "Non-binary" }, { v: "OTHER", label: "Something else" },
-];
-const INTENTS: { v: string; label: string }[] = [
-  { v: "LONG_TERM", label: "A relationship" },
-  { v: "LONG_TERM_OPEN_TO_SHORT", label: "Relationship, open to short" },
-  { v: "SHORT_TERM_OPEN_TO_LONG", label: "Short-term, open to more" },
-  { v: "CASUAL_DATING", label: "Casual dating" },
-  { v: "HOOKUP", label: "Hookups" },
-  { v: "FRIENDS_WITH_BENEFITS", label: "Friends with benefits" },
-  { v: "NEW_FRIENDS", label: "New friends" },
 ];
 const INTERESTS = ["TRAVEL", "MUSIC", "MOVIES", "GYM", "YOGA", "CRICKET", "FOOTBALL", "GAMING", "COOKING", "FOODIE", "COFFEE", "READING",
   "PHOTOGRAPHY", "DANCING", "HIKING", "ART", "TECH", "FASHION", "PETS", "ANIME", "STANDUP_COMEDY", "PARTYING", "MEDITATION", "VOLUNTEERING"];
@@ -340,7 +332,7 @@ export default function Signup() {
                       <fieldset>
                         <legend className="mb-2 text-sm font-medium">I&rsquo;m looking for <span className="text-muted">(up to 3)</span></legend>
                         <div className="flex flex-wrap gap-2">
-                          {INTENTS.map((i) => <Chip key={i.v} selected={lookingFor.includes(i.v)} disabled={lookingFor.length >= 3} onClick={() => toggle(lookingFor, i.v, setLookingFor, 3)}>{i.label}</Chip>)}
+                          {INTENTS.map((i) => <Chip key={i.v} emoji={i.emoji} selected={lookingFor.includes(i.v)} disabled={lookingFor.length >= 3} onClick={() => toggle(lookingFor, i.v, setLookingFor, 3)}>{i.label}</Chip>)}
                         </div>
                       </fieldset>
                       <div className="grid gap-2 sm:grid-cols-[1fr_auto] sm:items-end">

@@ -17,7 +17,7 @@ export function AppHeader({ unread = 0 }: { unread?: number }) {
   const path = usePathname();
   return (
     <header className="sticky top-0 z-20 border-b border-line bg-bg/90 pt-[env(safe-area-inset-top)] backdrop-blur">
-      <div className="mx-auto flex max-w-[1120px] items-center justify-between gap-4 px-4 sm:px-6">
+      <div className="mx-auto flex max-w-[1120px] items-center justify-between gap-2 px-4 sm:gap-4 sm:px-6">
         <Logo href="/swipe" variant="full" />
         <nav aria-label="Main" className="hidden items-center gap-1 md:flex">
           {NAV.map((n) => {
@@ -63,7 +63,7 @@ export function BottomNav({ unread = 0 }: { unread?: number }) {
   const path = usePathname();
   return (
     <nav aria-label="Main" className="fixed inset-x-0 bottom-0 z-20 border-t border-line bg-bg/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden">
-      <ul className="grid grid-cols-4">
+      <ul className="grid grid-cols-4 px-1">
         {NAV.map((n) => {
           const active = path.startsWith(n.href);
           return (
@@ -71,11 +71,11 @@ export function BottomNav({ unread = 0 }: { unread?: number }) {
               <Link
                 href={n.href}
                 aria-current={active ? "page" : undefined}
-                className={`flex min-h-14 items-center justify-center gap-2 text-sm font-medium ${active ? "text-accent" : "text-muted"}`}
+                className={`relative flex min-h-14 items-center justify-center text-sm font-medium ${active ? "text-accent" : "text-muted"}`}
               >
-                {n.label}
+                <span className="cap-bar">{n.label}</span>
                 {n.href === "/notifications" && unread > 0 && (
-                  <span className="rounded-full bg-accent px-2 text-xs text-on-accent tabular">{unread}</span>
+                  <span className="cap-bar absolute right-1 top-1 rounded-full bg-accent px-1.5 text-xs leading-4 text-on-accent tabular" aria-label={`${unread} unread`}>{unread > 99 ? "99+" : unread}</span>
                 )}
               </Link>
             </li>

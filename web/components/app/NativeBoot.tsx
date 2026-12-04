@@ -17,6 +17,19 @@ export function NativeBoot() {
 
   useEffect(() => {
     if (!isNative()) return;
+    // Android's "Font size" setting multiplies ALL text. Reading text should grow as far as the person wants, but the
+    // tab bar, the logo and the giant headlines stop where they still fit the screen (--tz-* in globals.css).
+    const probe = document.createElement("div");
+    probe.style.cssText = "position:absolute;visibility:hidden;font:100px/1 sans-serif;width:max-content";
+    probe.textContent = "x";
+    document.body.append(probe);
+    const scale = probe.offsetHeight / 100 || 1;
+    probe.remove();
+    const cap = (max: number) => String(Math.min(scale, max) / scale);
+    document.documentElement.style.setProperty("--tz-bar", cap(1.15));
+    document.documentElement.style.setProperty("--tz-display", cap(1.1));
+    document.documentElement.style.setProperty("--tz-card", cap(1.25));
+    document.documentElement.style.setProperty("--tz-logo", cap(1));
     void import("@capacitor/splash-screen").then(({ SplashScreen }) => SplashScreen.hide({ fadeOutDuration: 250 }).catch(() => {}));
   }, []);
 

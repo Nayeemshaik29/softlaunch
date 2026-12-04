@@ -50,6 +50,17 @@ public class InternalUserController {
                 .orElseThrow(() -> new UserNotFoundException(userId));
     }
 
+    /** Real photo links of veiled people, for a viewer they have LIKED. discovery-service checks that first. */
+    @PostMapping("/profiles/photos")
+    @Transactional(readOnly = true)
+    public java.util.Map<UUID, List<String>> getPhotos(@RequestBody List<UUID> userIds) {
+        if (userIds.size() > 100) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Max 100 ids per request");
+        }
+        return profileRepository.findAllById(userIds).stream()
+                .collect(java.util.stream.Collectors.toMap(p -> p.getUserId(), p -> photoLinks.of(p.getPhotoKeys())));
+    }
+
     @PostMapping("/profiles")
     @Transactional(readOnly = true)
     public List<InternalProfileResponse> getProfiles(@RequestBody List<UUID> userIds) {

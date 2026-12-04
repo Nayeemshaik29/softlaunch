@@ -13,7 +13,7 @@ class MutualDesiresTest {
 
     private static FeedProfile p(Set<String> into, Set<String> open, Set<String> not) {
         return new FeedProfile(UUID.randomUUID(), "x", false, 30, null, null, "WOMAN", Set.of(), null, null, Set.of(), Set.of(),
-                List.of(), false, false, into, open, not);
+                List.of(), false, false, into, open, not, null, null, null, false, null, null);
     }
 
     @Test

@@ -26,6 +26,7 @@ class VeiledProfileTest {
     private final ProfileRepository profiles = mock(ProfileRepository.class);
     private final MatchChecker matches = mock(MatchChecker.class);
     private final PhotoLinks links = keys -> keys.stream().map(k -> "https://s3/" + k).toList();
+    private final com.softlaunch.user.privacy.PrivacyService privacy = mock(com.softlaunch.user.privacy.PrivacyService.class);
     private ProfileService service;
     private final UUID owner = UUID.randomUUID();
     private final UUID stranger = UUID.randomUUID();
@@ -33,7 +34,7 @@ class VeiledProfileTest {
 
     @BeforeEach
     void setUp() {
-        service = new ProfileService(profiles, mock(UserRepository.class), mock(ApplicationEventPublisher.class), links, matches);
+        service = new ProfileService(profiles, mock(UserRepository.class), mock(ApplicationEventPublisher.class), links, matches, privacy);
         User user = new User("asha@test.com", "hash", "Asha", LocalDate.of(1998, 5, 10));
         profile = mock(Profile.class, RETURNS_DEFAULTS);
         when(profile.getUser()).thenReturn(user);
@@ -51,8 +52,8 @@ class VeiledProfileTest {
     }
 
     @Test
-    void matchesSeeTheRealPhotos() {
-        when(matches.matched(stranger, owner)).thenReturn(true);
+    void matchesAndPeopleSheLikedSeeTheRealPhotos() {
+        when(matches.maySeeRealPhotos(stranger, owner)).thenReturn(true);
         PublicProfileResponse r = service.getPublicProfile(owner, stranger);
         assertThat(r.veiled()).isFalse();
         assertThat(r.photoUrls()).noneMatch(u -> u.contains(".veil."));
@@ -68,6 +69,6 @@ class VeiledProfileTest {
     void unveiledProfilesNeverCallMatchService() {
         when(profile.isVeiledPhotos()).thenReturn(false);
         assertThat(service.getPublicProfile(owner, stranger).veiled()).isFalse();
-        verify(matches, never()).matched(any(), any());
+        verify(matches, never()).maySeeRealPhotos(any(), any());
     }
 }

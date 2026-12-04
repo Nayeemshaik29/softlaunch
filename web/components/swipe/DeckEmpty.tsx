@@ -52,7 +52,7 @@ export function DeckEmpty({ error, needsLocation, onRetry }: { error: boolean; n
           kind="cards"
           title={t("That's everyone nearby, for now.", "Quiet night nearby.")}
           body={t("New people join every day. We'll have fresh faces next time you open the app.", "More people come out later. Check back after dark.")}
-          action={<ButtonLink href="/matches" variant="secondary">See your matches</ButtonLink>}
+          action={<div className="flex flex-wrap justify-center gap-2"><ButtonLink href="/filters">Change filters</ButtonLink><ButtonLink href="/matches" variant="secondary">See your matches</ButtonLink></div>}
         />
       )}
     </div>

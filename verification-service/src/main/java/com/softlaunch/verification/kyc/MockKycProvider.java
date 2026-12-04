@@ -21,7 +21,12 @@ public class MockKycProvider implements KycProvider {
 
     private final DigiLockerProperties props;
 
-    public MockKycProvider(DigiLockerProperties props) { this.props = props; }
+    public MockKycProvider(DigiLockerProperties props,
+                           @org.springframework.beans.factory.annotation.Value("${softlaunch.production:false}") boolean production) {
+        // anyone could type code=MOCK_OK and be "verified 18+": never on a live server
+        if (production) throw new IllegalStateException("The mock ID check is not allowed in production. Add the prod profile.");
+        this.props = props;
+    }
 
     @Override
     public String authorizationUrl(String state, String codeChallenge) {

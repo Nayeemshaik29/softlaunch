@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/Button";
 import { Note } from "@/components/ui/Doodles";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { api, ApiError } from "@/lib/api";
-import { DESIRES, LIMIT, type DesireInfo, type Level } from "@/lib/desires";
+import { DESIRES, DESIRE_GROUPS, LIMIT, type DesireInfo, type Level } from "@/lib/desires";
 import { spring } from "@/lib/motion";
 import { haptic, useBackToClose } from "@/lib/native";
 import type { Desires } from "@/lib/types";
@@ -129,7 +129,7 @@ export default function DesiresPage() {
 
   return (
     <div className="mx-auto max-w-3xl pb-24">
-      <div className="flex items-end justify-between gap-3">
+      <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <p className="text-xs font-bold tracking-[0.14em] text-accent uppercase">Desires</p>
           <h1 className="mt-1 font-display text-[clamp(3rem,13vw,5rem)] leading-[0.88]">What you&rsquo;re<br />into</h1>
@@ -150,21 +150,24 @@ export default function DesiresPage() {
       {levels === null ? (
         <div className="mt-2 grid grid-cols-2 gap-3 sm:grid-cols-3">{Array.from({ length: 6 }, (_, i) => <Skeleton key={i} className="h-40 rounded-lg" />)}</div>
       ) : (
-        <ul className="mt-2 grid grid-cols-2 gap-3 sm:grid-cols-3">
-          {DESIRES.map((d, i) => {
+        DESIRE_GROUPS.map((g) => (
+        <section key={g.id} className="mt-6 first:mt-2">
+        <h2 className="text-xs font-bold tracking-[0.14em] text-accent uppercase">{g.label}</h2>
+        <ul className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3">
+          {DESIRES.filter((d) => d.group === g.id).map((d, i) => {
             const lv = levels[d.id] ?? "none";
             return (
               <motion.li key={d.id} initial={reduce ? false : { opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }}
                 transition={{ ...spring.soft, delay: reduce ? 0 : Math.min(i * 0.025, 0.4) }}>
                 <button type="button" onClick={() => setOpen(d)} aria-haspopup="dialog" aria-label={`${d.label}: ${LEVEL_TEXT[lv]}. ${d.line}`}
-                  className={`group flex h-full min-h-40 w-full flex-col items-start gap-2 rounded-lg border-2 p-3.5 text-left transition-transform active:scale-[0.97] ${
+                  className={`group flex h-full min-h-40 w-full min-w-0 flex-col items-start gap-2 rounded-lg border-2 p-3.5 text-left transition-transform active:scale-[0.97] ${
                     lv === "into" ? "border-accent bg-surface shadow-sticker-accent"
                       : lv === "openTo" ? "border-accent-2 bg-surface shadow-sticker"
                         : lv === "notInto" ? "border-line bg-bg opacity-60" : "border-line bg-surface hover:border-text"}`}>
                   <span className={`grid size-12 place-items-center rounded-full ${lv === "into" ? "bg-accent text-on-accent" : lv === "openTo" ? "bg-accent-2 text-on-accent" : "bg-surface-2 text-accent"}`}>
                     <DesireIcon id={d.id} size={30} className="transition-transform group-hover:scale-110" />
                   </span>
-                  <span className={`font-display text-2xl leading-[0.95] ${lv === "notInto" ? "line-through" : ""}`}>{d.label}</span>
+                  <span className={`max-w-full font-display text-2xl leading-[0.95] [overflow-wrap:anywhere] ${lv === "notInto" ? "line-through" : ""}`}>{d.label}</span>
                   <span className="line-clamp-2 text-xs leading-snug text-muted">{d.line}</span>
                   <span className="mt-auto"><LevelChip level={lv} /></span>
                 </button>
@@ -172,11 +175,13 @@ export default function DesiresPage() {
             );
           })}
         </ul>
+        </section>
+        ))
       )}
 
       {levels !== null && (
         <div className="fixed inset-x-0 bottom-16 z-30 border-t-2 border-surface-2 bg-bg/90 px-4 py-3 backdrop-blur md:bottom-0">
-          <div className="mx-auto flex max-w-3xl items-center justify-end gap-3">
+          <div className="mx-auto flex max-w-3xl flex-wrap items-center justify-end gap-x-3 gap-y-1">
             <Button variant="ghost" onClick={() => router.back()}>Cancel</Button>
             <Button onClick={() => void save()} disabled={busy || !dirty}>{busy ? "Saving…" : "Save desires"}</Button>
           </div>

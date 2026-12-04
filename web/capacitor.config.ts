@@ -9,13 +9,13 @@ const dev = process.env.CAP_DEV === "1";
 const config: CapacitorConfig = {
   appId: "com.softlaunch.app", // [FILL IN] e.g. com.yourdomain.softlaunch
   appName: "SoftLaunch",
-  webDir: "out",
+  webDir: ".next-mobile", // the static export (next.config distDir for BUILD_TARGET=mobile)
   backgroundColor: "#0b0b0c",
   ios: { contentInset: "never", scheme: "capacitor" },          // pages run at capacitor://localhost
   android: { allowMixedContent: dev },                          // pages run at https://localhost
   ...(dev ? { server: { cleartext: true } } : {}),
   plugins: {
-    SplashScreen: { launchAutoHide: false, backgroundColor: "#0b0b0c", showSpinner: false }, // hidden by setupNative()
+    SplashScreen: { launchAutoHide: true, launchShowDuration: 3000, backgroundColor: "#0b0b0c", showSpinner: false }, // the app hides it as soon as it is ready; 3 s is a safety net so nobody is ever stuck on it
     PrivacyScreen: { enable: false },   // switched on per screen (chat, match moment)
   },
 };

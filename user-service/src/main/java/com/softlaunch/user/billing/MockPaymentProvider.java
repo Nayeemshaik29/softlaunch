@@ -16,6 +16,11 @@ class MockPaymentProvider implements PaymentProvider {
 
     static final String SECRET = "mock-provider-not-a-real-secret";
 
+    /** On a live server the mock would hand out Plus and Hearts for free: refuse to start instead. */
+    MockPaymentProvider(@org.springframework.beans.factory.annotation.Value("${softlaunch.production:false}") boolean production) {
+        if (production) throw new IllegalStateException("BILLING_PROVIDER=mock is not allowed in production. Use off or razorpay.");
+    }
+
     @Override
     public String name() {
         return "mock";

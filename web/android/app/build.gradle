@@ -7,8 +7,8 @@ android {
         applicationId "com.softlaunch.app"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 1
-        versionName "1.0"
+        versionCode((project.findProperty('versionCode') ?: '1') as int)   // scripts/android-release.sh: the git commit count
+        versionName((project.findProperty('versionName') ?: '1.0') as String)
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
@@ -16,8 +16,15 @@ android {
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
+    // Play Store signing: android/keystore.properties (git-ignored, see scripts/android-release.sh). Missing = unsigned build.
+    def ks = rootProject.file('keystore.properties')
+    if (ks.exists()) {
+        def k = new Properties(); ks.withInputStream { k.load(it) }
+        signingConfigs { release { storeFile file(k.storeFile); storePassword k.storePassword; keyAlias k.keyAlias; keyPassword k.keyPassword } }
+    }
     buildTypes {
         release {
+            if (ks.exists()) signingConfig signingConfigs.release
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
         }

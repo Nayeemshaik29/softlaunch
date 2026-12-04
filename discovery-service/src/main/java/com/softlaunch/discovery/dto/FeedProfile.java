@@ -22,5 +22,11 @@ public record FeedProfile(
         Boolean veiledPhotos,
         Set<String> desiresInto,
         Set<String> desiresOpenTo,
-        Set<String> desiresNotInto) {
+        Set<String> desiresNotInto,
+        Integer heightCm,
+        Set<String> languages,
+        String sexuality,
+        Boolean couple,
+        java.time.Instant joinedAt,
+        FeedFilters filters) {
 }

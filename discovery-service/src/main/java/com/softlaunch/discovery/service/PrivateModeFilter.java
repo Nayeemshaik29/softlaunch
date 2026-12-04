@@ -35,14 +35,14 @@ public class PrivateModeFilter {
     }
 
     public List<FeedCard> apply(UUID me, List<FeedCard> feed) {
-        return hidePrivate(me, stripVeiled(feed));
+        return hidePrivate(me, stripVeiled(me, feed));
     }
 
     /**
      * Someone veiled their photos AFTER this feed was cached: the card still has real links.
      * Remove them now (the app shows the blur placeholder); the next rebuild brings the blurred copies.
      */
-    private List<FeedCard> stripVeiled(List<FeedCard> feed) {
+    private List<FeedCard> stripVeiled(UUID me, List<FeedCard> feed) {
         List<FeedCard> stale = feed.stream().filter(c -> !c.veiled() && !c.photoUrls().isEmpty()).toList();
         if (stale.isEmpty()) return feed;
         Map<Object, Boolean> veiled;
@@ -52,10 +52,9 @@ public class PrivateModeFilter {
             return feed;
         }
         if (veiled == null || !veiled.containsValue(Boolean.TRUE)) return feed;
+        Set<String> likedMe = swipes.likedBy(me);   // these people chose to show me their photos
         return feed.stream().map(c -> Boolean.TRUE.equals(veiled.get(c.userId().toString())) && !c.veiled()
-                ? new FeedCard(c.userId(), c.displayName(), c.verified(), c.age(), c.distanceKm(), c.bio(), c.city(),
-                        c.lookingFor(), c.sharedInterests(), List.of(), c.reasons(), c.score(), true, c.mutualDesires())
-                : c).toList();
+                && !likedMe.contains(c.userId().toString()) ? c.withoutPhotos() : c).toList();
     }
 
     private List<FeedCard> hidePrivate(UUID me, List<FeedCard> feed) {

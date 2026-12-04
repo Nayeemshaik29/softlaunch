@@ -10,7 +10,7 @@ type Size = "md" | "lg";
 
 // Design v2: square-ish, all-caps label, solid offset "sticker" shadow on the main action.
 const base =
-  "inline-flex shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-md border-2 font-bold uppercase tracking-[0.08em] select-none transition-[color,background-color,box-shadow,translate] " +
+  "inline-flex shrink-0 items-center justify-center gap-2 max-w-full text-center rounded-md border-2 font-bold uppercase tracking-[0.08em] select-none transition-[color,background-color,box-shadow,translate] " +
   "disabled:opacity-45 disabled:pointer-events-none aria-disabled:opacity-45 aria-disabled:pointer-events-none";
 const variants: Record<Variant, string> = {
   primary: "border-bg bg-accent text-on-accent shadow-sticker active:translate-x-[2px] active:translate-y-[2px] active:shadow-none",

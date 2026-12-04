@@ -54,10 +54,10 @@ softlaunch:
     cors-origins: ${WEB_ORIGINS:http://localhost:3030}   # web app may PUT/GET photos with signed links (bucket CORS)
   account-deletion:
     # The web page for people who no longer have the app (Play Store rule). Served by the gateway.
-    page-url: http://localhost:8080/delete-account   # production: https://api.yourdomain.com/delete-account
+    page-url: ${PUBLIC_API_URL:http://localhost:8080}/delete-account   # production: PUBLIC_API_URL in .env
     link-ttl: 30m        # how long the emailed link works
     email-cooldown: 10m  # at most one email per account in this window (stops inbox flooding)
-    mail-from: "SoftLaunch <no-reply@softlaunch.local>"
+    mail-from: "${MAIL_FROM:SoftLaunch <no-reply@softlaunch.local>}"
   billing:
     # mock = fake checkout for local/CI (no money moves). razorpay = real Razorpay (TEST keys until launch).
     provider: ${BILLING_PROVIDER:mock}

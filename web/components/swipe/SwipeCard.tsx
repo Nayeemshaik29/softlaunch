@@ -276,7 +276,7 @@ export function BackCard({ card, depth, progress }: { card: FeedCard; depth: num
   );
 }
 
-/** Veiled profile: the photos are blurred copies; the real ones appear only after a match. */
+/** Veiled profile: the photos are blurred copies; the real ones appear once they like you (or you match). */
 function VeilBadge() {
   return (
     <div className="pointer-events-none absolute inset-x-0 top-[34%] z-10 flex flex-col items-center gap-2 text-white">
@@ -284,7 +284,7 @@ function VeilBadge() {
         <path d="M2 6c6-4 12-4 18 0 6-4 12-4 18 0-1 8-5 14-11 14-3 0-5-2-7-5-2 3-4 5-7 5C7 20 3 14 2 6z" />
         <ellipse cx="11" cy="10" rx="3.2" ry="2" /><ellipse cx="29" cy="10" rx="3.2" ry="2" />
       </svg>
-      <span className="rounded-full bg-black/35 px-4 py-1 text-sm font-medium backdrop-blur-sm">Photos unveil when you match</span>
+      <span className="rounded-full bg-black/35 px-4 py-1 text-sm font-medium backdrop-blur-sm">Photos unveil if they like you</span>
     </div>
   );
 }
@@ -295,8 +295,8 @@ function CardInfo({ card }: { card: FeedCard }) {
   const { mood } = useMood();
   const desires = mood === "after-dark" ? card.mutualDesires ?? [] : []; // desires stay in After dark
   return (
-    <div className="pointer-events-none absolute inset-x-0 bottom-0 z-10 p-6 text-white">
-      <div className="flex items-baseline gap-2">
+    <div className="pointer-events-none cap-card absolute inset-x-0 bottom-0 z-10 p-6 [@media(max-height:700px)]:p-4 text-white">
+      <div className="flex flex-wrap items-baseline gap-x-2">
         <h2 className="font-display text-2xl">{card.displayName}</h2>
         {card.age && <span className="text-xl text-white/90">{card.age}</span>}
         {card.verified && (
@@ -305,8 +305,11 @@ function CardInfo({ card }: { card: FeedCard }) {
             Verified
           </span>
         )}
+        {card.isNew && <span className="rounded-full bg-white/20 px-2 py-0.5 text-xs font-medium backdrop-blur-sm">New</span>}
+        {card.couple && <span className="rounded-full bg-white/20 px-2 py-0.5 text-xs font-medium backdrop-blur-sm">Couple</span>}
       </div>
       <p className="mt-1 text-sm text-white/85">
+        {card.online && <span className="mr-2 inline-flex items-center gap-1.5 font-medium text-white"><span aria-hidden className="size-2 rounded-full bg-like" />Online</span>}
         {card.distanceKm <= 1 ? "Less than 1 km away" : `${card.distanceKm} km away`}
         {card.city ? ` · ${card.city}` : ""}
       </p>

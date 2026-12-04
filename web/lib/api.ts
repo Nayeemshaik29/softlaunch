@@ -51,6 +51,8 @@ export async function api<T>(path: string, options: Options = {}, retried = fals
       throw new ApiError(0, { detail: "Can't reach SoftLaunch. Check your connection." });
     }
     if (res.status !== 503 || attempt >= 2) break;
+    const reason = await res.clone().json().then((p: Problem) => p.detail, () => undefined);
+    if (reason) break; // the service itself answered (e.g. "payments are unavailable"): retrying won't help
     await new Promise((r) => setTimeout(r, 2000 * (attempt + 1)));
   }
 

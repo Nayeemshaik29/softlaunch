@@ -40,7 +40,8 @@ public class DiscoveryController {
     }
     @GetMapping("/feed")
     public List<FeedCard> feed(@RequestHeader("X-User-Id") UUID me,
-                               @RequestParam(defaultValue = "25") @Min(1) @Max(100) int radiusKm) {
-        return feedService.feed(me, radiusKm);
+                               @RequestParam(defaultValue = "25") @Min(1) @Max(20100) int radiusKm,   // 20100 = anywhere on Earth
+                               @RequestParam(defaultValue = "false") boolean onlineOnly) {
+        return feedService.feed(me, radiusKm, onlineOnly);
     }
 }

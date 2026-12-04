@@ -147,6 +147,6 @@ spring:
 
 softlaunch:
   rate-limit:
-    trusted-proxies: 0   # set to 1 in the cloud (behind one load balancer), see RateLimitConfig
+    trusted-proxies: ${TRUSTED_PROXIES:0}   # set to 1 in the cloud (behind one load balancer), see RateLimitConfig
   jwt:
     secret: ${JWT_SECRET}   # from the environment (.env locally). Never put the real value in git.
