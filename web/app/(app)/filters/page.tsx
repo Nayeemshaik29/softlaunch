@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Chip, Choice } from "@/components/onboarding/parts";
 import { Button } from "@/components/ui/Button";
 import { Skeleton } from "@/components/ui/Skeleton";
@@ -20,8 +20,9 @@ const SHOW: { v: Gender; label: string }[] = [
 const H_MIN = 120;
 const H_MAX = 230;
 
-/** Range input styled with tokens; 48px tall hit area. */
+/** Range input styled with tokens; 48px tall hit area. Scrolling the page with a finger on a slider must not move it. */
 function Range(props: { label: string; value: number; min: number; max: number; onChange: (v: number) => void; suffix?: string }) {
+  const before = useRef(props.value);
   return (
     <label className="block">
       <span className="flex justify-between text-sm">
@@ -30,7 +31,9 @@ function Range(props: { label: string; value: number; min: number; max: number; 
       </span>
       <input type="range" min={props.min} max={props.max} value={props.value}
         onChange={(e) => props.onChange(Number(e.target.value))}
-        className="mt-2 h-12 w-full cursor-pointer accent-[var(--accent)]" />
+        onPointerDown={() => (before.current = props.value)}
+        onPointerCancel={() => props.onChange(before.current)}   // the browser took the touch over to scroll: put it back
+        className="mt-2 h-12 w-full touch-pan-y cursor-pointer accent-[var(--accent)]" />
     </label>
   );
 }

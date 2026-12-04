@@ -58,7 +58,8 @@ export function SwipeDeck() {
       setNeedsLocation(false);
       setCards((prev) => {
         const have = new Set((prev ?? []).map((c) => c.userId));
-        return [...(prev ?? []), ...feed.filter((c) => !have.has(c.userId) && !seen.current.has(c.userId))];
+        const fresh = feed.filter((c) => !have.has(c.userId) && !seen.current.has(c.userId));
+        return prev && !fresh.length ? prev : [...(prev ?? []), ...fresh];   // same array = no re-render: "2 left → load" must not loop
       });
     } catch (e) {
       if (e instanceof ApiError && e.status === 409) setNeedsLocation(true); // "Set your location first"
