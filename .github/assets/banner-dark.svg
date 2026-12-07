@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 320" width="1200" height="320" role="img" aria-labelledby="t d">
+  <title id="t">SoftLaunch</title>
+  <desc id="d">SoftLaunch: dating that doesn't waste your evening. A sun rises behind the wordmark.</desc>
+  <style>
+    .rise{animation:rise 1.6s cubic-bezier(.2,.8,.2,1) both}
+    .fan{transform-origin:0 0;animation:fan 2.2s cubic-bezier(.2,.8,.2,1) both}
+    .rp{fill:none;stroke:#F28C28;stroke-width:2;animation:rp 2.4s ease-out both}
+    .word{animation:word 1.2s .5s ease-out both}
+    .bar{transform-origin:60px 0;animation:bar .9s 1.3s cubic-bezier(.2,.8,.2,1) both}
+    @keyframes rise{from{transform:translateY(120px);opacity:0}}
+    @keyframes fan{from{transform:rotate(-32deg) scale(.15);opacity:0}}
+    @keyframes rp{from{opacity:0;transform:scale(.6)}to{opacity:.55}}
+    @keyframes word{from{opacity:0;transform:translateY(10px)}}
+    @keyframes bar{from{transform:scaleX(0)}}
+    @media (prefers-reduced-motion:reduce){*{animation:none!important}}
+  </style>
+  <defs>
+    <clipPath id="c"><rect width="1200" height="320" rx="18"/></clipPath>
+    <radialGradient id="g" cx=".82" cy="1" r=".75"><stop offset="0" stop-color="#F28C28" stop-opacity=".5"/><stop offset="1" stop-color="#0B0B0C" stop-opacity="0"/></radialGradient>
+  </defs>
+  <g clip-path="url(#c)">
+    <rect width="1200" height="320" fill="#0B0B0C"/>
+    <rect width="1200" height="320" fill="url(#g)"/>
+    <g transform="translate(980 340)">
+      <g class="fan" fill="#F28C28" opacity="0.32"><path d="M0 0 L-46 -520 L46 -520Z" transform="rotate(0.0)"/><path d="M0 0 L-46 -520 L46 -520Z" transform="rotate(22.5)"/><path d="M0 0 L-46 -520 L46 -520Z" transform="rotate(45.0)"/><path d="M0 0 L-46 -520 L46 -520Z" transform="rotate(67.5)"/><path d="M0 0 L-46 -520 L46 -520Z" transform="rotate(90.0)"/><path d="M0 0 L-46 -520 L46 -520Z" transform="rotate(112.5)"/><path d="M0 0 L-46 -520 L46 -520Z" transform="rotate(135.0)"/><path d="M0 0 L-46 -520 L46 -520Z" transform="rotate(157.5)"/><path d="M0 0 L-46 -520 L46 -520Z" transform="rotate(180.0)"/><path d="M0 0 L-46 -520 L46 -520Z" transform="rotate(202.5)"/><path d="M0 0 L-46 -520 L46 -520Z" transform="rotate(225.0)"/><path d="M0 0 L-46 -520 L46 -520Z" transform="rotate(247.5)"/><path d="M0 0 L-46 -520 L46 -520Z" transform="rotate(270.0)"/><path d="M0 0 L-46 -520 L46 -520Z" transform="rotate(292.5)"/><path d="M0 0 L-46 -520 L46 -520Z" transform="rotate(315.0)"/><path d="M0 0 L-46 -520 L46 -520Z" transform="rotate(337.5)"/></g>
+      <g class="rings"><circle r="150" class="rp" style="animation-delay:0.9s"/><circle r="210" class="rp" style="animation-delay:1.08s"/><circle r="270" class="rp" style="animation-delay:1.26s"/><circle r="330" class="rp" style="animation-delay:1.44s"/></g>
+      <circle class="rise" r="96" fill="#F28C28"/>
+    </g>
+    <text class="word" x="56" y="170" fill="#F3D9C6" font-family="'Bricolage Grotesque','Avenir Next Condensed','Arial Black',Impact,sans-serif" font-weight="800" font-size="112" letter-spacing="-3">SoftLaunch</text>
+    <text class="word" x="60" y="226" fill="#B9A595" font-family="'Instrument Sans','Avenir Next',Arial,Helvetica,sans-serif" font-size="27">Dating that doesn’t waste your evening.</text>
+    <rect class="bar" x="60" y="252" width="132" height="8" rx="4" fill="#F28C28"/>
+  </g>
+</svg>

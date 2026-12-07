@@ -1,6 +1,12 @@
 # SoftLaunch 💘
 
-<p align="center"><img src="docs/banner.svg" width="100%" alt="SoftLaunch banner: dating that doesn't waste your evening"/></p>
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset=".github/assets/banner-dark.svg">
+    <source media="(prefers-color-scheme: light)" srcset=".github/assets/banner-light.svg">
+    <img src=".github/assets/banner-dark.svg" width="100%" alt="SoftLaunch: dating that doesn't waste your evening">
+  </picture>
+</p>
 
 > A dating platform built as a **cloud-native microservice system** with Java 25, Spring Boot 4, Spring Cloud, Kafka, PostgreSQL and Redis.
 
@@ -97,7 +103,6 @@ SoftLaunch is a learning-driven, production-style backend for a modern dating ap
 - [API Reference](#api-reference)
 - [Getting Started](#getting-started)
 - [Repository Layout](#repository-layout)
-- [Roadmap](#roadmap)
 
 ---
 
@@ -105,23 +110,56 @@ SoftLaunch is a learning-driven, production-style backend for a modern dating ap
 
 ![SoftLaunch architecture](SoftLunch_Architecture.jpeg)
 
-The diagram above is the **target design**. The view below shows what is **running today**:
+The diagram above is the original **target design**. The diagram below shows what the code runs today: 11 services, each with its own store.
 
 ```mermaid
 flowchart LR
-    Client["📱 Client<br/>(Postman / Flutter)"] -->|HTTP + JWT| GW
+    Client["Web, Android, iOS<br/>(Next.js + Capacitor)"] -->|HTTPS + JWT| GW
 
     subgraph Platform
-        GW["API Gateway :8080<br/>JWT auth · X-User-Id · lb:// routing"]
-        REG["Eureka Registry :8761"]
-        CFG["Config Server :8888<br/>(config-repo/)"]
+        GW["API Gateway :8080<br/>JWT, X-User-Id, rate limit"]
+        REG["Eureka :8761"]
+        CFG["Config Server :8888"]
     end
 
-    GW --> US["User Service :8081"]
-    GW --> MS["Match Service :8082"]
-    GW --> NS["Notification Service :8083"]
+    GW --> US["user-service :8081"]
+    GW --> MS["match-service :8082"]
+    GW --> NS["notification-service :8083"]
+    GW --> DS["discovery-service :8084"]
+    GW --> CS["chat-service :8085"]
+    GW --> VS["verification-service :8086"]
+    GW --> SS["safety-service :8087"]
+    GW --> AI["ai-service :8088"]
 
-    US --- UDB[("user_db<br/>Postgres :5433")]
+    US --- UDB[("user_db<br/>Postgres")]
+    MS --- MDB[("match_db<br/>Postgres")]
+    NS --- NDB[("notification_db<br/>Postgres")]
+    VS --- VDB[("verification_db<br/>Postgres")]
+    AI --- ADB[("ai_db<br/>Postgres + pgvector")]
+    CS --- MON[("MongoDB<br/>chat_db, safety_db")]
+    SS --- MON
+    DS --- RD[("Redis<br/>GEO feed, quotas")]
+    MS --- RD
+
+    DS -.->|gRPC :9091| MS
+    MS -.->|OpenFeign| US
+    DS -.->|OpenFeign| US
+    DS -.->|OpenFeign| AI
+    CS -.->|OpenFeign| MS
+    SS -.->|OpenFeign| MS
+
+    MS -->|match.created, match.removed| K{{"Kafka 4.0<br/>KRaft"}}
+    US -->|"outbox events, profile.updated"| K
+    CS -->|"message.sent, message.screening, screenshot.taken"| K
+    K --> NS
+    K --> AI
+    K --> SS
+    K --> CS
+```
+
+**Legend:** solid arrows are client or event traffic, dotted arrows are synchronous service-to-service calls. Every service reads its config from the Config Server and registers with Eureka; those links are left out to keep the diagram readable.
+
+--- UDB[("user_db<br/>Postgres :5433")]
     MS --- MDB[("match_db<br/>Postgres :5434")]
     MS --- RD[("Redis :6379<br/>swipe quotas")]
     NS --- NDB[("notification_db<br/>Postgres :5435")]
@@ -170,7 +208,7 @@ flowchart LR
 | 3 | Gateway security: JWT filter, `X-User-Id` propagation, header anti-spoofing | ✅ Done |
 | 4 | Match Service: swipes, mutual-like matching, unmatch, Redis daily quota, Feign + circuit breaker | ✅ Done |
 | 5 | Kafka events: `match.created`, Notification Service, idempotency, retries + DLT, event validation | ✅ Done |
-| 5 | `match.removed`: clear stale notifications on unmatch | 🚧 In progress |
+| 5 | `match.removed`: consumed by notification, chat and AI services | ✅ Done |
 | 3+ | Redis rate limiting at the gateway | ✅ Done |
 | 6 | Discovery Service: Redis GEO nearby feed, ranking, crowns | ✅ Done |
 | 7 | Chat Service: WebSocket/STOMP, MongoDB, 24h disappearing messages, stickers, WebRTC calls | ✅ Done |
@@ -183,6 +221,23 @@ flowchart LR
 ---
 
 ## Services
+
+| Service | Port | Store | What it does |
+|---|---|---|---|
+| registry-service | 8761 | none | Eureka server |
+| config-server | 8888 | `config-repo/` | Central configuration |
+| api-gateway | 8080 | Redis | JWT check, `X-User-Id`, routing, rate limits |
+| user-service | 8081 | `user_db` (Postgres) | Accounts, profiles, photos, Plus, Hearts wallet, purchases, admin |
+| match-service | 8082 | `match_db` (Postgres), Redis | Swipes, matches, blocks, daily quota, gRPC on 9091 |
+| notification-service | 8083 | `notification_db` (Postgres) | In-app notifications from Kafka events |
+| discovery-service | 8084 | Redis | Nearby feed, ranking, private-mode filter |
+| chat-service | 8085 | MongoDB `chat_db` | WebSocket/STOMP chat, call signalling, 24 h messages |
+| verification-service | 8086 | `verification_db` (Postgres) | KYC (DigiLocker) and review status, outbox events |
+| safety-service | 8087 | MongoDB `safety_db` | Reports, blocks, screenshot and scam events |
+| ai-service | 8088 | `ai_db` (Postgres + pgvector) | Openers, profile tips, scam screening (local Ollama) |
+
+The sections below go deeper on the first services built.
+
 
 ### 🧭 Registry Service (`:8761`)
 Eureka server. Every service registers here, and the gateway and Feign clients resolve `lb://service-name` through it.
@@ -251,6 +306,19 @@ sequenceDiagram
 | `match.removed` | Match Service | Notification Service | `matchId` | 3 |
 | `match.created.DLT` / `match.removed.DLT` | Error handler | Ops / manual replay | original | 3 |
 
+Other topics found in the code, with the services that listen to them:
+
+| Topic | Consumed by |
+|---|---|
+| `user.deleted` | ai, chat, notification, safety (each removes its own copy of the user's data) |
+| `match.removed` | ai, chat, notification |
+| `profile.updated` | ai |
+| `message.sent` | notification |
+| `message.screening` | ai |
+| `scam.suspected`, `screenshot.taken` | safety |
+| `chat.kept` | chat |
+| `user.verified`, `user.review_status` | published by verification-service |
+
 **Proven behaviours:**
 - **Resilience:** with Notification Service stopped, matching still succeeds. On restart, the service catches up from its committed offset and no events are lost.
 - **Late joiner:** a brand-new consumer group with `auto-offset-reset: earliest` processes the event history.
@@ -264,7 +332,7 @@ sequenceDiagram
 |---|---|
 | **Database per service** | Services deploy and scale independently, with no hidden coupling through shared tables |
 | **Gateway-terminated JWT** | Downstream services trust `X-User-Id` and don't each re-implement auth |
-| **`@TransactionalEventListener(AFTER_COMMIT)`** | Never publishes an event for data that was rolled back (mitigates the dual-write problem; an outbox is planned) |
+| **`@TransactionalEventListener(AFTER_COMMIT)`** | Never publishes an event for data that was rolled back (mitigates the dual-write problem; user-service, verification-service and safety-service also use a transactional outbox) |
 | **`matchId` as the Kafka key** | All events for one match land on the same partition, so they're processed in order |
 | **Sync for queries, async for side effects** | Feign is used when the answer is needed now (does the user exist?). Kafka is used when the work can happen later (notifications), so one service being down doesn't break the others |
 | **Idempotent consumers** | Kafka is at-least-once, so duplicates are expected and harmless |
@@ -318,13 +386,23 @@ All requests go through the gateway at `http://localhost:8080`. Endpoints marked
 - Maven 3.9+
 - Docker Desktop
 
-### 1. Start the infrastructure
+### Option A: everything in Docker (what CI runs)
+```bash
+cp .env.example .env          # then set JWT_SECRET, DB_PASSWORD, REDIS_PASSWORD and the other values
+docker compose --profile all build
+docker compose --profile all up -d
+```
+Smaller profiles exist: `core`, `chat`, `safety` and `ai`. See [docs/DEPLOY.md](docs/DEPLOY.md) for going live.
+
+### Option B: run services from source
+
+#### 1. Start the infrastructure
 ```bash
 docker compose up -d
 ```
-This starts PostgreSQL ×3 (`5433`, `5434`, `5435`), Redis (`6379`) and Kafka (`9092`).
+This starts the databases, Redis and Kafka that the services connect to.
 
-### 2. Start the services, in this order
+#### 2. Start the services, in this order
 ```bash
 cd registry-service      && mvn spring-boot:run   # 1. :8761
 cd config-server         && mvn spring-boot:run   # 2. :8888
@@ -335,7 +413,7 @@ cd notification-service  && mvn spring-boot:run   # 6. :8083
 ```
 Run each command in its own terminal. Wait about 30–60s for the services to register, then check the Eureka dashboard at http://localhost:8761.
 
-### 3. Try it
+#### 3. Try it
 ```bash
 curl -X POST http://localhost:8080/api/users/auth/signup \
   -H "Content-Type: application/json" \
@@ -364,52 +442,28 @@ docker exec -it softlaunch-kafka /opt/kafka/bin/kafka-consumer-groups.sh \
 
 ```
 softlaunch/
-├── .github/workflows/ci.yml  # CI: unit tests, full-system smoke test, dependency scan
-├── ci/                       # smoke_test.py + throwaway-secret generator used by CI
-├── docs/                     # DEPLOY.md (going live), DATA_INVENTORY/DATA_SAFETY/DATA_DELETION (privacy), AI_DATA.md
-├── docker/                   # one Dockerfile for all services + build script
-├── docker-compose.yml        # the whole system: infrastructure + 11 services (profiles)
-├── config-repo/              # Centralised config served by Config Server
-│   ├── application.yaml      #   shared (Eureka, instance id)
-│   ├── api-gateway.yaml      #   routes + JWT
-│   ├── user-service.yaml
-│   ├── match-service.yaml
-│   └── notification-service.yaml
-├── registry-service/         # Eureka server
-├── config-server/            # Spring Cloud Config
-├── api-gateway/              # Spring Cloud Gateway + JWT filter
-├── user-service/             # Auth + profiles
-├── match-service/            # Swipes, matches, quotas, events
-└── notification-service/     # Kafka consumer + in-app notifications
+├── .github/workflows/        # ci.yml (unit tests, full-system smoke test, web), deploy.yml
+├── ci/                       # smoke test, Lighthouse and phone audit scripts, throwaway .env generator
+├── config-repo/              # per-service YAML served by the Config Server (+ -docker variants)
+├── deploy/                   # server setup, update, backup and restore scripts
+├── docker/                   # one Dockerfile for all services, image build script
+├── docs/                     # DEPLOY, MOBILE, DATA_*, AI_DATA, DESIGN_RESEARCH, screenshots
+├── observability/            # Prometheus, Grafana, Loki, alert webhook
+├── scripts/                  # admin, Razorpay, Android release and share helpers
+├── web/                      # Next.js 16 app, plus Capacitor Android and iOS projects
+├── registry-service/  config-server/  api-gateway/
+├── user-service/  match-service/  notification-service/  discovery-service/
+├── chat-service/  verification-service/  safety-service/  ai-service/
+├── docker-compose.yml  docker-compose.prod.yml
+└── LICENSE
 ```
-
----
-
-## Roadmap
-
-- [x] Platform backbone (Eureka, Config, Gateway)
-- [x] Auth with JWT + BCrypt, rich profiles
-- [x] Swipes, matching, unmatch, Redis quotas
-- [x] OpenFeign + Resilience4j circuit breaker
-- [x] Kafka `match.created` → notifications (idempotent, DLT, validated)
-- [ ] `match.removed` → clear notifications *(in progress)*
-- [ ] Gateway rate limiting (Redis)
-- [ ] Transactional outbox pattern
-- [ ] Discovery Service: Redis GEO feed + gRPC
-- [ ] Chat Service: WebSocket/STOMP + MongoDB TTL
-- [ ] Verification and Safety services
-- [ ] Distributed tracing, metrics and centralised logs
-- [ ] AI Assistant (Ollama, pgvector)
-- [ ] Dockerised services, S3 media, cloud deployment
-- [ ] Flutter mobile client
 
 ---
 
 ## Author
 
-**Shaik Nayeem Basha** · building in public, one service at a time.
-
-⭐ If you find this project useful or interesting, consider giving it a star!
+**Shaik Nayeem Basha**, Associate Software Engineer.
+[GitHub](https://github.com/Nayeemshaik29) · [LinkedIn](https://www.linkedin.com/in/Nayeemshaik29)
 
 ---
 
